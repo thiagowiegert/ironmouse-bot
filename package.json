@@ -1,14 +1,14 @@
 {
   "version": "1.0.0",
   "scripts": {
-    "qr": "node bot.js qr",
-    "code": "node bot.js code",
-    "new": "node bot.js new",
-    "doctor": "node bot.js doctor",
-    "diagnose": "node bot.js diagnose",
-    "clean": "node bot.js clean",
+    "qr": "node iniciar qr",
+    "code": "node iniciar code",
+    "new": "node iniciar new",
+    "doctor": "node iniciar doctor",
+    "diagnose": "node iniciar diagnose",
+    "clean": "node iniciar clean",
     "test": "node --test",
-    "start": "node bot.js start"
+    "start": "node iniciar start"
   },
   "engines": {
     "node": ">=24.0.0"

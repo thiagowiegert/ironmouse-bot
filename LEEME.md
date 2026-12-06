@@ -1,6 +1,6 @@
 # Ironmouse-Bot · WhatsApp
 
-Bot local con Baileys 7.0.0-rc14 y arranque para Windows, Linux, macOS y Android con Termux. Consulta [MULTIPLATAFORMA.md](MULTIPLATAFORMA.md) para instalarlo en cada sistema. Esta copia conserva Node 24 y las dependencias de Windows; en otros equipos instala las dependencias de nuevo.
+Bot local con Baileys 7.0.0-rc14 y arranque para Windows, Linux, macOS y Android con Termux. Consulta [MULTIPLATAFORMA.md](MULTIPLATAFORMA.md) para instalarlo en cada sistema. Instala Node.js y las dependencias en cada equipo.
 
 ## Iniciar
 
@@ -12,7 +12,7 @@ node iniciar
 
 Para elegir directamente la vinculación: `node iniciar qr` o `node iniciar code`. Requiere Node.js 24 o posterior y las dependencias instaladas como indica [MULTIPLATAFORMA.md](MULTIPLATAFORMA.md).
 
-1. Abre INICIAR.cmd y elige QR o código. También tienes INICIAR-QR.cmd e INICIAR-CODIGO.cmd.
+1. Ejecuta `node iniciar` y elige QR o código. También puedes ejecutar `node iniciar qr` o `node iniciar code`.
 2. En tu teléfono: WhatsApp → Dispositivos vinculados → Vincular dispositivo.
 3. Para QR, escanea la consola. Para código, elige vincular con número de teléfono e introduce el código mostrado. Son 8 caracteres, que pueden incluir letras, no necesariamente 8 dígitos numéricos.
 4. Espera «Ironmouse-Bot conectado» y envía #menu en un chat o en tu chat contigo mismo.
@@ -48,7 +48,7 @@ Se retiraron los comandos de botones, entrega y texto de tarjetas. Reinicia el b
 
 ## Verificar y desarrollar
 
-Abre PROBAR.cmd para ejecutar pruebas locales sin conectar WhatsApp. Las pruebas comprueban medios, protocolo sonoro, comandos y resolución del remitente. No sustituyen una prueba de vinculación/envío con un teléfono real.
+Ejecuta `npm test` para ejecutar pruebas locales sin conectar WhatsApp. Las pruebas comprueban medios, protocolo sonoro, comandos y resolución del remitente. No sustituyen una prueba de vinculación/envío con un teléfono real.
 
 Con Node 24 y npm instalados: `npm ci`, `npm run doctor`, `npm test`, `npm start`, `npm run qr` o `npm run code`. En Termux usa `sh instalar-termux.sh` en lugar de `npm ci` directamente. FFmpeg puede proceder del paquete opcional de escritorio o del sistema; consulta la guía multiplataforma.
 
@@ -94,5 +94,5 @@ Cada comando se edita en src/commands/: menu.js, ping.js, s.js y saud.js. El men
 
 
 ## Limpieza automática
-El bot limpia temporales huérfanos mayores a 24 horas al iniciar y cada hora. LIMPIAR.cmd permite ejecutarlo manualmente. Conserva todas las sesiones y archivos de funcionamiento. Consulta LIMPIEZA.md.
+El bot limpia temporales huérfanos mayores a 24 horas al iniciar y cada hora. node iniciar clean permite ejecutarlo manualmente. Conserva todas las sesiones y archivos de funcionamiento. Consulta LIMPIEZA.md.
 

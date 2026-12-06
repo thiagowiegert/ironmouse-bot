@@ -21,7 +21,7 @@ test('FFmpeg respeta la ruta explícita y elige binarios por plataforma', () => 
 });
 
 test('el lanzador ejecuta el diagnóstico desde otra carpeta sin abrir WhatsApp', async () => {
-  const { stdout } = await promisify(execFile)(process.execPath, [fileURLToPath(new URL('../bot.js', import.meta.url)), 'doctor'], {
+  const { stdout } = await promisify(execFile)(process.execPath, [fileURLToPath(new URL('../iniciar.js', import.meta.url)), 'doctor'], {
     cwd: tmpdir(), timeout: 60000, windowsHide: true
   });
   assert.match(stdout, /sharp \(imágenes\): OK/);

@@ -8,6 +8,8 @@ fi
 case "$PWD" in
   /sdcard/*|/storage/*) echo 'Copia el proyecto dentro de $HOME de Termux antes de instalar.' >&2; exit 1 ;;
 esac
+pkg update
+pkg upgrade -y
 pkg install -y nodejs-lts npm ffmpeg libvips python make clang pkg-config git
 node -e 'if (Number(process.versions.node.split(".")[0]) < 24) { console.error("Se necesita Node.js 24 o posterior; actualiza los paquetes de Termux."); process.exit(1); }'
 # No ejecutar el instalador del binario de FFmpeg para escritorio.
@@ -18,5 +20,5 @@ export npm_config_build_from_source=true
 export npm_config_nodedir="$PREFIX"
 export npm_config_python="$PREFIX/bin/python"
 npm rebuild sharp
-node bot.js doctor
-echo 'Instalación terminada. Inicia con: sh iniciar.sh code'
+node iniciar doctor
+echo 'Instalación terminada. Inicia con: node iniciar code'
