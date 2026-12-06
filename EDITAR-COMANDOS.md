@@ -24,7 +24,7 @@ export default {
 };
 ```
 
-Guarda, detén el bot con Ctrl+C y abre node iniciar. El nuevo comando aparecerá en #menu. No hay recarga automática: reinicia después de editar. Para desactivar un comando, cambia su nombre a `_hola.js` o muévelo fuera de la carpeta.
+Guarda, detén el bot con Ctrl+C y abre INICIAR.cmd. El nuevo comando aparecerá en #menu. No hay recarga automática: reinicia después de editar. Para desactivar un comando, cambia su nombre a `_hola.js` o muévelo fuera de la carpeta.
 
 ## Contexto disponible
 
@@ -53,4 +53,4 @@ Esto no es aislamiento en procesos separados: un bucle infinito, `process.exit()
 - `src/media.js`: conversión, estiramiento 1:1 y límite de 10 segundos.
 - `src/index.js`: sesión y conexión.
 
-Abre npm test para verificar los cambios sin conectar WhatsApp. Las pruebas incluyen comandos rotos a propósito para comprobar que los demás siguen funcionando; sus errores de ejemplo en consola son esperados si el resumen final muestra todas las pruebas aprobadas.
+Abre PROBAR.cmd para verificar los cambios sin conectar WhatsApp. Las pruebas incluyen comandos rotos a propósito para comprobar que los demás siguen funcionando; sus errores de ejemplo en consola son esperados si el resumen final muestra todas las pruebas aprobadas.

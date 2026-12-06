@@ -9,7 +9,6 @@ tmp/
 
 # Contiene la clave privada de Sylphyy
 config.js
-
 .publish/
 .env.*
 *.pem

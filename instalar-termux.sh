@@ -20,5 +20,5 @@ export npm_config_build_from_source=true
 export npm_config_nodedir="$PREFIX"
 export npm_config_python="$PREFIX/bin/python"
 npm rebuild sharp
-node iniciar doctor
-echo 'Instalación terminada. Inicia con: node iniciar code'
+node bot.js doctor
+echo 'Instalación terminada. Inicia con: npm run code'

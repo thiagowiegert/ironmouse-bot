@@ -1,6 +1,6 @@
 # Configuración
 
-Abre `config.js` en la carpeta principal y reinicia node iniciar después de guardar.
+Abre `config.js` en la carpeta principal y reinicia INICIAR.cmd después de guardar.
 
 - `botName`: nombre mostrado en el menú, ping y consola.
 - `ownerNumber`: tu número internacional, solo dígitos. Los comandos que tengan `ownerOnly: true` solo permiten este número. Los comandos actuales son públicos. Cada comando recibe `config` e `isOwner` en su contexto.

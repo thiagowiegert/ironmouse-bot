@@ -7,7 +7,7 @@ import { selectAuthDirectory } from '../src/auth-selection.js';
 import { connectionHint } from '../src/connection-help.js';
 test('distingue errores de DNS y sesiones sin recomendar borrar credenciales', () => {
   assert.match(connectionHint(new Error('WebSocket Error (getaddrinfo ENOTFOUND web.whatsapp.com)')), /DNS/);
-  assert.match(connectionHint({ output: { statusCode: 401 } }), /node iniciar new/);
+  assert.match(connectionHint({ output: { statusCode: 401 } }), /NUEVA-VINCULACION/);
   assert.match(connectionHint({ output: { statusCode: 440 } }), /Otra instancia/);
 });
 test('nueva vinculación conserva la sesión anterior y solo la cambia al conectar', async () => {

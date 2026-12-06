@@ -1,6 +1,6 @@
 # Sub-bots de Ironmouse-Bot
 
-Reinicia node iniciar para cargar esta función. El bot principal y los sub-bots necesitan que este programa siga abierto y el equipo tenga Internet.
+Reinicia INICIAR.cmd para cargar esta función. El bot principal y los sub-bots necesitan que este programa siga abierto y el equipo tenga Internet.
 
 ## Vincular con código
 

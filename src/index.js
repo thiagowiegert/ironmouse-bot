@@ -119,7 +119,7 @@ async function connect() {
           await stop(); return;
         }
         const plan = reconnectPlan(disconnectCode, ++failures, hasSession(state.creds));
-        if (!plan.retry) { console.error('No se pudo conectar después de 3 reintentos. Ejecuta node iniciar diagnose y revisa el error mostrado.'); await stop(); return; }
+        if (!plan.retry) { console.error('No se pudo conectar después de 3 reintentos. Ejecuta DIAGNOSTICAR.cmd y revisa el error mostrado.'); await stop(); return; }
         const delay = plan.delay;
         status(`Reconectando en ${delay / 1000}s...`);
         timer = setTimeout(() => connect().catch(async error => { logError('Inicio de conexión', error); await stop(); }), delay);

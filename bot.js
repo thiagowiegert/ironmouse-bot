@@ -13,7 +13,7 @@ const actions = {
   clean: ['./src/cleanup-cli.js']
 };
 if (!actions[command]) {
-  console.error('Uso: node iniciar [start|qr|code|new|doctor|diagnose|clean]');
+  console.error('Uso: node bot.js [start|qr|code|new|doctor|diagnose|clean]');
   process.exit(1);
 }
 const [module, ...flags] = actions[command];

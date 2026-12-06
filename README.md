@@ -1,19 +1,27 @@
 # Ironmouse-Bot
 
-Bot de WhatsApp con inicio universal: `node iniciar`.
+Bot de WhatsApp con inicio mediante archivos CMD en Windows.
 
-## Instalación
+## Preparación
 
-Requiere Node.js 24 o posterior.
+Instala Node.js 24 o posterior con npm. Desde la carpeta del proyecto ejecuta `npm ci`. Copia `config.example.js` como `config.js` y configura tus datos. La copia local que ya tiene configuración y dependencias no necesita repetir estos pasos.
 
-1. Clona el repositorio.
-2. Copia `config.example.js` como `config.js` y configura tus datos.
-3. Ejecuta `npm ci` (en Termux usa `sh instalar-termux.sh`).
-4. Comprueba con `node iniciar doctor`.
-5. Inicia con `node iniciar`, `node iniciar qr` o `node iniciar code`.
+## Iniciar en Windows
 
-Comandos: `#menu`, `#ping`, `#s`, `#saud`, `#ytmp3`, `#ytmp4`, `#tiktok`, `#instagram`, `#x`. Incluye código para vincular subbots, pero ninguna sesión ni dato de cuentas.
+Abre **INICIAR.cmd** y elige QR o código.
 
-Consulta [la guía multiplataforma](MULTIPLATAFORMA.md), [la configuración](CONFIGURAR.md) y [la documentación](LEEME.md).
+- **INICIAR-QR.cmd**: vincular por QR.
+- **INICIAR-CODIGO.cmd**: vincular por código.
+- **NUEVA-VINCULACION.cmd**: crear otra vinculación conservando la sesión anterior.
+- **COMPROBAR.cmd**: comprobar dependencias.
+- **DIAGNOSTICAR.cmd**: diagnosticar conexión.
+- **PROBAR.cmd**: ejecutar pruebas.
+- **LIMPIAR.cmd**: limpiar temporales.
 
-No incluye credenciales, API keys, números personales, sesiones, subbots vinculados ni dependencias instaladas. `config.js`, las sesiones y archivos locales están excluidos de Git.
+Los CMD usan `runtime/node.exe` si existe, o Node instalado en el sistema. El repositorio no incluye runtime, node_modules, claves, números personales ni sesiones. Tampoco instala dependencias automáticamente al iniciar.
+
+Los archivos CMD son para Windows. Para Linux, macOS y Termux consulta [MULTIPLATAFORMA.md](MULTIPLATAFORMA.md).
+
+Comandos: `#menu`, `#ping`, `#s`, `#saud`, `#ytmp3`, `#ytmp4`, `#tiktok`, `#instagram`, `#x`. Incluye la función de subbots, sin sesiones vinculadas.
+
+Consulta [configuración](CONFIGURAR.md) y [documentación](LEEME.md).
