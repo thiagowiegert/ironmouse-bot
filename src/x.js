@@ -37,8 +37,20 @@ export async function requestX(value, { apiKey = config.sylphyyApiKey, fetchImpl
   if (!response.ok) throw new Error(`Sylphyy respondió HTTP ${response.status}. No se pudo obtener el video de X.`);
   let data;
   try { data = await response.json(); } catch { throw new Error('Sylphyy no devolvió JSON válido.'); }
-  if (data?.status !== true || data.result?.status !== 'success' || !Array.isArray(data.result.formats)) {
-    throw new Error('Sylphyy no devolvió un video descargable de X.');
+  if (data?.status !== true) {
+    throw new Error('Sylphyy indicó un fallo en la consulta de X. No se recibió un resultado exitoso.');
+  }
+  if (data.result?.status != null && data.result.status !== 'success') {
+    if (data.result.status === 'error' && typeof data.result.shellResp === 'string' &&
+        /\bNo video could be found in this tweet\b/i.test(data.result.shellResp)) {
+      const error = new Error('No se encontró un video descargable en la publicación de X.');
+      error.code = 'X_VIDEO_NOT_FOUND';
+      throw error;
+    }
+    throw new Error('El extractor de X de Sylphyy indicó un fallo.');
+  }
+  if (!Array.isArray(data.result?.formats)) {
+    throw new Error('La respuesta de Sylphyy no contiene la lista de formatos de X esperada.');
   }
   // El ext del resultado puede ser m3u8: elegir entre sus formatos MP4 directos.
   const formats = data.result.formats.filter(format => {
