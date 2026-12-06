@@ -8,6 +8,16 @@ import { runFFmpeg } from '../src/media.js';
 import { loadCommands } from '../src/command-loader.js';
 
 const link = 'https://x.com/Jopismo2/status/2112579127983448309/video/1?a=test&s=19';
+
+test('X acepta formatos sin status redundante y distingue fallos de esquema y del proveedor', async () => {
+  const request = data => requestX(link, { fetchImpl: async () => ({ ok: true, json: async () => data }) });
+  const formats = [{ ext: 'mp4', url: 'https://video.twimg.com/video.mp4' }];
+  assert.equal((await request({ status: true, result: { formats } })).url, formats[0].url);
+  await assert.rejects(request({ status: false, result: { formats } }), /fallo en la consulta/);
+  await assert.rejects(request({ status: true, result: { status: 'error', formats } }), /extractor.*fallo/);
+  await assert.rejects(request({ status: true, result: {} }), /lista de formatos/);
+  await assert.rejects(request({ status: true, result: { formats: [] } }), /formato MP4/);
+});
 test('X acepta publicaciones de X y Twitter y rechaza perfiles y dominios falsos', () => {
   for (const url of [link, 'https://twitter.com/user/status/123', 'https://mobile.twitter.com/i/web/status/123']) assert.equal(xUrl(url), url);
   for (const url of ['https://x.com.evil.test/user/status/123', 'file:///video', 'https://x.com/user', 'https://user:pass@x.com/user/status/123']) assert.throws(() => xUrl(url));
