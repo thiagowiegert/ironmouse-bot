@@ -46,7 +46,9 @@ export function makeHandler(socket, commandLogger = logCommand, services = {}) {
     } catch (error) {
       logError(`#${name}: ${stage}`, error, error.diagnostic);
       await react('❌');
-      await reply('No pude completar el comando. Detalles en la consola del bot.')
+      await reply(name === 'x' && error.code === 'X_VIDEO_NOT_FOUND'
+        ? 'No se encontró un video descargable en ese enlace de X. Prueba con otra publicación.'
+        : 'No pude completar el comando. Detalles en la consola del bot.')
         .catch(sendError => logError(`#${name}: aviso de error`, sendError));
     } finally { if (ownsMediaLock) busy = false; }
   };
