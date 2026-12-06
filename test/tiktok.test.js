@@ -9,6 +9,58 @@ import { loadCommands } from '../src/command-loader.js';
 
 const link = 'https://vt.tiktok.com/ZSsW8t1Bo/';
 
+test('TikTok sortea la primera API y prueba la otra si falla la descarga', async () => {
+  for (const random of [() => 0, () => 0.99]) {
+    const attempts = [];
+    let requests = 0;
+    const result = await requestTiktok(link, {
+      random, apiKey: 'secret',
+      fetchImpl: async (url, options) => {
+        requests++;
+        assert.equal(url.hostname, 'sylphyy.xyz');
+        assert.equal(options.headers['X-API-Key'], 'secret');
+        return { ok: true, json: async () => ({ status: true, result: { play: 'https://cdn.example/video.mp4' } }) };
+      },
+      prepare: async result => {
+        const url = new URL(result.url);
+        attempts.push(url.hostname);
+        assert.ok(!result.url.includes('secret'));
+        if (url.hostname === 'api-gohan-v1.onrender.com') {
+          assert.equal(url.searchParams.get('url'), link);
+          assert.equal(url.searchParams.get('download'), 'true');
+        }
+        if (attempts.length === 1) throw new Error('HTTP 403 o archivo inválido');
+      }
+    });
+    assert.deepEqual(attempts, random() < 0.5
+      ? ['cdn.example', 'api-gohan-v1.onrender.com']
+      : ['api-gohan-v1.onrender.com', 'cdn.example']);
+    assert.equal(new URL(result.url).hostname, attempts[1]);
+    assert.equal(requests, 1);
+  }
+});
+
+test('TikTok pasa a Gohan ante cuota, timeout o JSON inválido y no reintenta tras éxito', async () => {
+  for (const fetchImpl of [
+    async () => ({ ok: false, status: 429 }),
+    async () => { throw new Error('timeout'); },
+    async () => ({ ok: true, json: async () => { throw new Error('JSON'); } })
+  ]) {
+    let prepared = 0;
+    const result = await requestTiktok(link, { random: () => 0, fetchImpl, prepare: async () => { prepared++; } });
+    assert.equal(new URL(result.url).hostname, 'api-gohan-v1.onrender.com');
+    assert.equal(prepared, 1);
+  }
+  await requestTiktok(link, { random: () => 0.99, fetchImpl: async () => assert.fail('No consultar otra API tras éxito') });
+  let attempts = 0;
+  await assert.rejects(requestTiktok(link, {
+    random: () => 0.99,
+    fetchImpl: async () => { attempts++; throw new Error('secret'); },
+    prepare: async () => { attempts++; throw new Error('secret'); }
+  }), error => /ninguna API/.test(error.message) && !error.message.includes('secret'));
+  assert.equal(attempts, 2);
+});
+
 test('TikTok acepta enlaces cortos y de videos y rechaza otros destinos', () => {
   for (const url of [link, 'https://vm.tiktok.com/abc/', 'https://www.tiktok.com/@user/video/7655277426997497101']) assert.equal(tiktokUrl(url), url);
   for (const url of ['https://tiktok.com.evil.test/video/123', 'file:///video', 'https://www.tiktok.com/@user', 'https://user:pass@vt.tiktok.com/abc/']) assert.throws(() => tiktokUrl(url));
@@ -16,7 +68,7 @@ test('TikTok acepta enlaces cortos y de videos y rechaza otros destinos', () => 
 
 test('TikTok consulta el endpoint y usa play o hdplay, sin exponer la clave', async () => {
   for (const field of ['play', 'hdplay']) {
-    const result = await requestTiktok(link, { apiKey: 'secret', fetchImpl: async (url, options) => {
+    const result = await requestTiktok(link, { random: () => 0, apiKey: 'secret', fetchImpl: async (url, options) => {
       assert.equal(url.origin + url.pathname, 'https://sylphyy.xyz/download/tiktok');
       assert.equal(url.searchParams.get('url'), link);
       assert.ok(!url.href.includes('secret'));
@@ -30,7 +82,10 @@ test('TikTok consulta el endpoint y usa play o hdplay, sin exponer la clave', as
     { ok: true, json: async () => { throw new Error('invalid'); } },
     { ok: true, json: async () => ({ status: false }) },
     { ok: true, json: async () => ({ status: true, result: { music: 'audio' } }) }
-  ]) await assert.rejects(requestTiktok(link, { fetchImpl: async () => response }));
+  ]) await assert.rejects(requestTiktok(link, {
+    random: () => 0, fetchImpl: async () => response,
+    prepare: async () => { throw new Error('Gohan no disponible'); }
+  }));
 });
 
 test('TikTok se registra y ofrece ayuda sin consultar la API ante entrada inválida', async () => {
@@ -52,7 +107,7 @@ test('TikTok envía video y limpia temporales al terminar o fallar el envío', a
       let sentPath;
       const ctx = {
         args: [link], jid: 'test', reply: async () => {}, setStage: () => {}, quoteCopy: () => ({ key: { id: 'quoted' } }),
-        services: { tiktok: { requestTiktok: async () => ({ url: 'mock', title: 'TikTok' }), downloadFile: async (_, target) => copyFile(fixture, target) } },
+        services: { tiktok: { requestTiktok: async (_, { prepare }) => { const result = { url: 'mock', title: 'TikTok' }; await prepare(result); return result; }, downloadFile: async (_, target) => copyFile(fixture, target) } },
         socket: { sendMessage: async (jid, body, options) => {
           sentPath = body.video.url;
           await access(sentPath);
