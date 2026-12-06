@@ -6,14 +6,11 @@ import { promisify } from 'node:util';
 const require = createRequire(import.meta.url);
 const exec = promisify(execFile);
 
-export function selectFFmpeg({ env = process.env, platform = process.platform,
+export function selectFFmpeg({ env = process.env,
   bundled = () => require('ffmpeg-static'), exists = existsSync } = {}) {
   if (env.FFMPEG_PATH?.trim()) return env.FFMPEG_PATH.trim();
-  // Android no puede ejecutar los binarios Linux de ffmpeg-static.
-  if (platform !== 'android' && !env.TERMUX_VERSION) {
-    try { const path = bundled(); if (path && exists(path)) return path; } catch {}
-  }
-  return 'ffmpeg';
+  try { const path = bundled(); if (path && exists(path)) return path; } catch {}
+  return 'ffmpeg.exe';
 }
 
 export const ffmpegPath = selectFFmpeg();

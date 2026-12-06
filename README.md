@@ -1,27 +1,35 @@
-# Ironmouse-Bot
+# Ironmouse-Bot para Windows
 
-Bot de WhatsApp con inicio mediante archivos CMD en Windows.
+Bot de WhatsApp exclusivo para Windows. Se maneja con archivos CMD y doble clic.
 
-## Preparación
+## Preparar una copia nueva
 
-Instala Node.js 24 o posterior con npm. Desde la carpeta del proyecto ejecuta `npm ci`. Copia `config.example.js` como `config.js` y configura tus datos. La copia local que ya tiene configuración y dependencias no necesita repetir estos pasos.
+1. Instala Node.js 24 o posterior con npm desde https://nodejs.org/. Es el motor interno del bot.
+2. Descarga el repositorio y extrae la carpeta.
+3. Abre **INSTALAR.cmd**. Instala las dependencias y crea una configuración vacía si no existe.
+4. Edita **config.js** para configurar el bot y tu clave de Sylphyy.
+5. Abre **INICIAR.cmd**.
 
-## Iniciar en Windows
+No necesitas escribir comandos en una consola. Si esta copia ya tiene configuración y dependencias, puedes abrir INICIAR.cmd directamente.
 
-Abre **INICIAR.cmd** y elige QR o código.
+## Archivos disponibles
 
-- **INICIAR-QR.cmd**: vincular por QR.
-- **INICIAR-CODIGO.cmd**: vincular por código.
-- **NUEVA-VINCULACION.cmd**: crear otra vinculación conservando la sesión anterior.
-- **COMPROBAR.cmd**: comprobar dependencias.
-- **DIAGNOSTICAR.cmd**: diagnosticar conexión.
-- **PROBAR.cmd**: ejecutar pruebas.
-- **LIMPIAR.cmd**: limpiar temporales.
+| Archivo | Acción |
+|---|---|
+| INSTALAR.cmd | Preparar dependencias y configuración inicial |
+| INICIAR.cmd | Iniciar y elegir QR o código |
+| INICIAR-QR.cmd | Iniciar con QR |
+| INICIAR-CODIGO.cmd | Iniciar con código |
+| NUEVA-VINCULACION.cmd | Crear otra vinculación conservando la anterior |
+| COMPROBAR.cmd | Comprobar dependencias |
+| DIAGNOSTICAR.cmd | Diagnosticar conexión |
+| PROBAR.cmd | Ejecutar pruebas |
+| LIMPIAR.cmd | Limpiar temporales |
 
-Los CMD usan `runtime/node.exe` si existe, o Node instalado en el sistema. El repositorio no incluye runtime, node_modules, claves, números personales ni sesiones. Tampoco instala dependencias automáticamente al iniciar.
+Los CMD de inicio usan runtime/node.exe si está disponible o Node instalado en Windows. El repositorio no incluye ejecutables, dependencias instaladas, API keys, números personales ni sesiones. Conserva config.js y las carpetas de sesión únicamente en tu equipo.
 
-Los archivos CMD son para Windows. Para Linux, macOS y Termux consulta [MULTIPLATAFORMA.md](MULTIPLATAFORMA.md).
+El arranque rechaza otros sistemas operativos. No incluye archivos de inicio SH ni un iniciador universal.
 
-Comandos: `#menu`, `#ping`, `#s`, `#saud`, `#ytmp3`, `#ytmp4`, `#tiktok`, `#instagram`, `#x`. Incluye la función de subbots, sin sesiones vinculadas.
+Comandos de WhatsApp: `#menu`, `#ping`, `#s`, `#saud`, `#ytmp3`, `#ytmp4`, `#tiktok`, `#instagram`, `#x`. Incluye la función de subbots, sin sesiones vinculadas.
 
 Consulta [configuración](CONFIGURAR.md) y [documentación](LEEME.md).

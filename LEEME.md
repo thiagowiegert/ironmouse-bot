@@ -1,6 +1,6 @@
 # Ironmouse-Bot · WhatsApp
 
-Bot local con Baileys 7.0.0-rc14 y arranque para Windows, Linux, macOS y Android con Termux. Consulta [MULTIPLATAFORMA.md](MULTIPLATAFORMA.md) para instalarlo en cada sistema. Esta copia conserva Node 24 y las dependencias de Windows; en otros equipos instala las dependencias de nuevo.
+Bot de WhatsApp para Windows con Baileys 7.0.0-rc14. Se inicia con doble clic en INICIAR.cmd. Consulta README.md para preparar una instalación nueva.
 
 ## Iniciar
 
@@ -42,7 +42,7 @@ Se retiraron los comandos de botones, entrega y texto de tarjetas. Reinicia el b
 
 Abre PROBAR.cmd para ejecutar pruebas locales sin conectar WhatsApp. Las pruebas comprueban medios, protocolo sonoro, comandos y resolución del remitente. No sustituyen una prueba de vinculación/envío con un teléfono real.
 
-Con Node 24 y npm instalados: `npm ci`, `npm run doctor`, `npm test`, `npm start`, `npm run qr` o `npm run code`. En Termux usa `sh instalar-termux.sh` en lugar de `npm ci` directamente. FFmpeg puede proceder del paquete opcional de escritorio o del sistema; consulta la guía de instalación.
+Para una instalación nueva, instala Node.js 24 o posterior con npm y abre INSTALAR.cmd. Después usa COMPROBAR.cmd e INICIAR.cmd. Node es el motor interno; no necesitas escribir comandos de inicio.
 
 Código: src/index.js (conexión), src/handler.js (comandos), src/media.js (conversión), src/commands.js (menú), src/console.js (colores y registro), src/sound-sticker.ts (protocolo sonoro). El bloqueo de proceso está en auth/bot.lock; después de un cierre inesperado se recupera al reiniciar si el proceso anterior ya no existe.
 

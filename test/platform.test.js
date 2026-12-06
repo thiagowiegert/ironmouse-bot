@@ -6,18 +6,18 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { selectFFmpeg } from '../src/ffmpeg.js';
 
-test('FFmpeg respeta la ruta explícita y elige binarios por plataforma', () => {
-  for (const platform of ['win32', 'linux', 'darwin', 'android']) {
-    assert.equal(selectFFmpeg({ platform, env: { FFMPEG_PATH: '/custom path/ffmpeg' }, bundled: () => { throw Error(); } }), '/custom path/ffmpeg');
-  }
-  for (const platform of ['win32', 'linux', 'darwin']) {
-    assert.equal(selectFFmpeg({ platform, env: {}, bundled: () => '/bundle/ffmpeg', exists: () => true }), '/bundle/ffmpeg');
-    assert.equal(selectFFmpeg({ platform, env: {}, bundled: () => '/missing', exists: () => false }), 'ffmpeg');
-    assert.equal(selectFFmpeg({ platform, env: {}, bundled: () => { throw Error('No instalado'); } }), 'ffmpeg');
-  }
-  for (const options of [{ platform: 'android', env: {} }, { platform: 'linux', env: { TERMUX_VERSION: 'test' } }]) {
-    assert.equal(selectFFmpeg({ ...options, bundled: () => assert.fail('Android no usa binarios de escritorio') }), 'ffmpeg');
-  }
+test('el arranque rechaza otros sistemas antes de cargar el bot', async () => {
+  const url = new URL('../bot.js', import.meta.url).href;
+  await assert.rejects(promisify(execFile)(process.execPath, ['--input-type=module', '-e',
+    `Object.defineProperty(process, 'platform', { value: 'linux' }); await import(${JSON.stringify(url)});`
+  ], { windowsHide: true }), error => error.code === 1 && /solo funciona en Windows/.test(error.stderr));
+});
+
+test('FFmpeg en Windows usa ruta explícita, binario incluido o ejecutable del sistema', () => {
+  assert.equal(selectFFmpeg({env:{FFMPEG_PATH:'C:/custom path/ffmpeg.exe'}}), 'C:/custom path/ffmpeg.exe');
+  assert.equal(selectFFmpeg({env:{},bundled:()=> 'C:/bundle/ffmpeg.exe',exists:()=>true}), 'C:/bundle/ffmpeg.exe');
+  assert.equal(selectFFmpeg({env:{},bundled:()=> 'missing',exists:()=>false}), 'ffmpeg.exe');
+  assert.equal(selectFFmpeg({env:{},bundled:()=>{throw Error();}}), 'ffmpeg.exe');
 });
 
 test('el lanzador ejecuta el diagnóstico desde otra carpeta sin abrir WhatsApp', async () => {

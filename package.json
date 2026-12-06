@@ -1,14 +1,7 @@
 {
   "version": "1.0.0",
   "scripts": {
-    "qr": "node bot.js qr",
-    "code": "node bot.js code",
-    "new": "node bot.js new",
-    "doctor": "node bot.js doctor",
-    "diagnose": "node bot.js diagnose",
-    "clean": "node bot.js clean",
-    "test": "node --test",
-    "start": "node bot.js start"
+    "test": "node --test"
   },
   "engines": {
     "node": ">=24.0.0"
@@ -24,5 +17,8 @@
   },
   "private": true,
   "type": "module",
-  "name": "ironmouse-bot"
+  "name": "ironmouse-bot",
+  "os": [
+    "win32"
+  ]
 }
