@@ -33,3 +33,11 @@ El arranque rechaza otros sistemas operativos. No incluye archivos de inicio SH 
 Comandos de WhatsApp: `#menu`, `#ping`, `#s`, `#saud`, `#ytmp3`, `#ytmp4`, `#tiktok`, `#instagram`, `#x`. Incluye la función de subbots, sin sesiones vinculadas.
 
 Consulta [configuración](CONFIGURAR.md) y [documentación](LEEME.md).
+
+## APIs alternativas de TikTok
+
+`#tiktok` elige al azar entre Sylphyy y Gohan en cada solicitud. Si la consulta, la descarga o la preparación del video falla, prueba la otra API una vez. Solo envía un video; un fallo al enviarlo por WhatsApp no repite la descarga.
+
+La clave `sylphyyApiKey` se envía únicamente a Sylphyy. Gohan utiliza su opción documentada `download=true`, sin esa clave. Se conservan los límites de tamaño y tiempo configurados. Los demás comandos mantienen sus proveedores actuales.
+
+La disponibilidad depende de cada servicio: durante la integración Gohan devolvió un error 403 del proveedor de TikTok, por lo que no se pudo verificar una descarga real exitosa desde Gohan.
