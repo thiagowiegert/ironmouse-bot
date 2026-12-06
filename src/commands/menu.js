@@ -2,21 +2,40 @@ import config from '../../config.js';
 export default {
   description: 'Muestra este menú',
   async execute({ reply }) {
-    let text = `*${config.botName}*
+    const text = `╭─── 🦇 💗 🦇 ───╮
+    *${config.botName}*
+╰──────────────╯
+_¡Hola! Estos son mis comandos._
 
-*#menu* — _Muestra este menú_
+╭─ 🛠️ *UTILIDADES*
+│ *#menu* — Muestra este menú
+│ *#ping* — Comprueba la conexión
+╰──────────────
 
-*#ping* — _Comprobar conexión_
+╭─ 🎨 *STICKERS*
+│ *#s* — Crea un sticker de una imagen
+│ *#saud* — Crea un sticker con audio
+╰──────────────
+_Responde a una imagen con #s o a un video con #saud._
 
-*#s* — _Responde a una imagen para crear un sticker_
+╭─ 🤖 *SUB-BOT*
+│ *#code* número — Vincula por código
+│ *#qr* — Vincula con un QR
+│ *#cancelar* — Cancela tu vinculación
+╰──────────────
+_Vincula por privado. Usa tu número con código de país, sin + ni espacios._
 
-*#saud* — _Responde a un video para crear un sticker con audio_`;
-    text += '\n\n*#code* — _Vincula un sub-bot por código: #code número_\n\n*#qr* — _Vincula un sub-bot por QR_\n\n*#cancelar* — _Cancela tu vinculación pendiente_';
-    text += '\n\n*#ytmp3* — _Descarga audio: #ytmp3 enlace_\n\n*#ytmp4* — _Descarga video: #ytmp4 enlace_';
-    text += '\n\n*#tiktok* — _Descarga un video de TikTok: #tiktok enlace_';
-    text += '\n\n*#instagram* — _Descarga imágenes y videos: #instagram enlace_';
-    text += '\n\n*#x* — _Descarga un video de X (Twitter): #x enlace_';
+╭─ 📥 *DESCARGAS*
+│ *#ytmp3* — Audio de YouTube
+│ *#ytmp4* — Video de YouTube
+│ *#tiktok* — Video de TikTok
+│ *#instagram* — Fotos y videos de Instagram
+│ *#x* — Video de X (Twitter)
+╰──────────────
+_Escribe el comando seguido del enlace._
+_Ejemplo: #tiktok https://vt.tiktok.com/…_
+
+💗 _Tu próximo sticker empieza aquí._`;
     await reply(text);
   }
 };
-
