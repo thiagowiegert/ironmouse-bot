@@ -1,0 +1,29 @@
+{
+  "version": "1.0.0",
+  "scripts": {
+    "qr": "node bot.js qr",
+    "code": "node bot.js code",
+    "new": "node bot.js new",
+    "doctor": "node bot.js doctor",
+    "diagnose": "node bot.js diagnose",
+    "clean": "node bot.js clean",
+    "test": "node --test",
+    "start": "node bot.js start"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "dependencies": {
+    "baileys": "7.0.0-rc14",
+    "sharp": "0.34.5",
+    "qrcode-terminal": "0.12.0",
+    "pino": "9.14.0"
+  },
+  "optionalDependencies": {
+    "ffmpeg-static": "5.3.0"
+  },
+  "private": true,
+  "type": "module",
+  "name": "ironmouse-bot"
+}
+

@@ -1,0 +1,16 @@
+node_modules/
+auth/
+auth-sessions/
+*.log
+.env
+runtime/
+subbots/
+tmp/
+
+# Contiene la clave privada de Sylphyy
+config.js
+
+.publish/
+.env.*
+*.pem
+*.key

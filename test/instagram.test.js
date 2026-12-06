@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { access, copyFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import sharp from 'sharp';
+import { instagramUrl, requestInstagram, executeInstagram } from '../src/instagram.js';
+import { withTempJob } from '../src/cleanup.js';
+import { runFFmpeg } from '../src/media.js';
+import { loadCommands } from '../src/command-loader.js';
+
+const link = 'https://www.instagram.com/reel/DZd0irxOvOW/?hvrq=example';
+
+test('Instagram valida publicaciones y reels sin aceptar dominios ajenos o perfiles', () => {
+  for (const url of [link, 'https://instagram.com/p/abc_123/', 'https://www.instagram.com/tv/abc/']) assert.equal(instagramUrl(url), url);
+  for (const url of ['https://instagram.com.evil.test/p/abc/', 'file:///video', 'https://instagram.com/user/', 'https://user:pass@instagram.com/p/abc/']) assert.throws(() => instagramUrl(url));
+});
+
+test('Instagram usa el endpoint, clave en header y arreglo completo de archivos', async () => {
+  const files = ['https://cdn.example/?token=image', 'https://cdn.example/?token=video'];
+  const result = await requestInstagram(link, { apiKey: 'secret', fetchImpl: async (url, options) => {
+    assert.equal(url.origin + url.pathname, 'https://sylphyy.xyz/download/instagram');
+    assert.equal(url.searchParams.get('url'), link);
+    assert.ok(!url.href.includes('secret'));
+    assert.equal(options.headers['X-API-Key'], 'secret');
+    return { ok: true, json: async () => ({ status: true, count: 2, result: files }) };
+  } });
+  assert.deepEqual(result, files);
+  for (const response of [
+    { ok: false, status: 401 },
+    { ok: true, json: async () => { throw new Error('JSON'); } },
+    ...[ { status: false }, { status: true, result: [] }, { status: true, result: ['file:///private'] }, { status: true, result: [null] } ]
+      .map(data => ({ ok: true, json: async () => data }))
+  ]) await assert.rejects(requestInstagram(link, { fetchImpl: async () => response }));
+});
+
+test('Instagram está cargado, figura en el menú y explica entradas inválidas', async () => {
+  const { commands } = await loadCommands();
+  assert.ok(commands.get('instagram').media);
+  await commands.get('menu').execute({ reply: async text => assert.match(text, /\*#instagram\*/) });
+  for (const args of [[], ['https://example.com/']]) {
+    const replies = [];
+    await commands.get('instagram').execute({ args, reply: async text => replies.push(text) });
+    assert.equal(replies.length, 1);
+    assert.match(replies[0], /instagram/i);
+  }
+});
+
+test('Instagram distingue imagen/video sin extensión, conserva orden y limpia ante fallos', async () => {
+  await withTempJob('download', async directory => {
+    const photo = join(directory, 'photo'), video = join(directory, 'video.mp4');
+    await sharp({ create: { width: 64, height: 64, channels: 3, background: 'red' } }).jpeg().toFile(photo);
+    await runFFmpeg(['-f', 'lavfi', '-i', 'color=c=red:s=64x64:r=15', '-t', '0.4', '-c:v', 'libx264', video]);
+    for (const fail of [false, true]) {
+      const paths = [], types = [];
+      const ctx = {
+        args: [link], jid: 'test', reply: async () => {}, setStage: () => {}, quoteCopy: () => ({ key: { id: 'quoted' } }),
+        services: { instagram: { requestInstagram: async () => [photo, video], downloadFile: async (source, target) => copyFile(source, target) } },
+        socket: { sendMessage: async (_, body, options) => {
+          const path = (body.image || body.video).url;
+          paths.push(path); types.push(body.mimetype);
+          await access(path);
+          assert.equal(options.quoted.key.id, 'quoted');
+          assert.equal(body.caption, `Instagram · ${paths.length}/2`);
+          if (fail) throw new Error('envío simulado');
+        } }
+      };
+      if (fail) await assert.rejects(executeInstagram(ctx), /envío simulado/);
+      else {
+        await executeInstagram(ctx);
+        assert.deepEqual(types, ['image/jpeg', 'video/mp4']);
+      }
+      assert.ok(paths.length);
+      for (const path of paths) await assert.rejects(access(path), { code: 'ENOENT' });
+    }
+    let downloaded;
+    await assert.rejects(executeInstagram({
+      args: [link], reply: async () => {}, setStage: () => {},
+      services: { instagram: { requestInstagram: async () => ['mock'], downloadFile: async (_, target) => {
+        downloaded = target;
+        await writeFile(target, '<html>Error remoto</html>');
+      } } },
+      socket: { sendMessage: async () => assert.fail('No debe enviar HTML como video') }
+    }));
+    await assert.rejects(access(downloaded), { code: 'ENOENT' });
+  });
+});
