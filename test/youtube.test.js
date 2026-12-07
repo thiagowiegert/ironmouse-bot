@@ -3,6 +3,30 @@ import assert from 'node:assert/strict';
 import { youtubeUrl, requestDownload, requestNexusAudio } from '../src/youtube.js';
 import config from '../config.js';
 
+test('Neoxr solicita audio 128kbps y no filtra la clave en errores', async () => {
+  const result = await requestDownload('https://youtu.be/T1ASRYe_J_w?si=test', 'audio', {
+    provider: 'neoxr', neoxrApiKey: 'test-secret', fetchImpl: async (url, options) => {
+      assert.equal(url.origin + url.pathname, 'https://api.neoxr.eu/api/youtube');
+      assert.equal(url.searchParams.get('url'), 'https://www.youtube.com/watch?v=T1ASRYe_J_w');
+      assert.equal(url.searchParams.get('type'), 'audio');
+      assert.equal(url.searchParams.get('quality'), '128kbps');
+      assert.equal(url.searchParams.get('apikey'), 'test-secret');
+      assert.equal(options.redirect, 'error');
+      return { ok: true, json: async () => ({ status: true, title: 'Video', data: { url: 'https://cdn.example/a.mp3' } }) };
+    }
+  });
+  assert.equal(result.url, 'https://cdn.example/a.mp3');
+  for (const fetchImpl of [
+    async () => { throw new Error('test-secret'); },
+    async () => ({ ok: false, status: 429 }),
+    async () => ({ ok: true, json: async () => { throw new Error('test-secret'); } }),
+    ...[null, 'http://cdn.example/a', 'file:///private'].map(url => async () => ({ ok: true, json: async () => ({ status: true, data: { url } }) }))
+  ]) await assert.rejects(requestDownload('https://youtu.be/T1ASRYe_J_w', 'audio', {
+    provider: 'neoxr', neoxrApiKey: 'test-secret', fetchImpl
+  }), error => !error.stack.includes('test-secret') && !error.cause);
+  await assert.rejects(requestDownload('https://youtu.be/T1ASRYe_J_w', 'video', { provider: 'neoxr' }), /incompatible/);
+});
+
 test('Nexus recibe solo su clave por POST y normaliza el CDN a HTTPS', async () => {
   const result = await requestDownload('https://youtu.be/ZBxBZaTd0wI', 'audio', {
     provider: 'nexus', apiKey: 'sylphyy-secret', nexusApiKey: 'nexus-secret', fetchImpl: async (url, options) => {
@@ -53,8 +77,8 @@ import { copyFile, access, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 test('ytmp3 sortea APIs y cambia ante fallos de consulta, descarga o conversión', async () => {
-  const previous = { sylphyyApiKey: config.sylphyyApiKey, nexusApiKey: config.nexusApiKey };
-  Object.assign(config, { sylphyyApiKey: 'test', nexusApiKey: 'test' });
+  const previous = { sylphyyApiKey: config.sylphyyApiKey, nexusApiKey: config.nexusApiKey, neoxrApiKey: config.neoxrApiKey };
+  Object.assign(config, { sylphyyApiKey: 'test', nexusApiKey: 'test', neoxrApiKey: '' });
   try {
     for (const random of [() => 0, () => 0.99]) for (const failure of ['consulta', 'descarga', 'conversión', 'ambos', 'envío', 'ninguno']) {
       const calls = []; let sends = 0; const paths = [];

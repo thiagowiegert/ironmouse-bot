@@ -23,9 +23,10 @@ export function youtubeUrl(value) {
   return `https://www.youtube.com/watch?v=${id}`;
 }
 
-export async function requestDownload(url, mode, { apiKey = config.sylphyyApiKey, nexusApiKey = config.nexusApiKey, fetchImpl = fetch, provider = 'sylphyy' } = {}) {
+export async function requestDownload(url, mode, { apiKey = config.sylphyyApiKey, nexusApiKey = config.nexusApiKey, neoxrApiKey = config.neoxrApiKey, fetchImpl = fetch, provider = 'sylphyy' } = {}) {
   if (!['audio', 'video'].includes(mode)) throw new Error('Modo de descarga inválido.');
   if (provider === 'nexus' && mode === 'audio') return requestNexusAudio(url, { apiKey: nexusApiKey, fetchImpl });
+  if (provider === 'neoxr' && mode === 'audio') return requestNeoxrAudio(url, { apiKey: neoxrApiKey, fetchImpl });
   if (provider !== 'sylphyy') throw new Error('API incompatible con este comando de YouTube.');
   if (!apiKey.trim()) throw new Error('Falta sylphyyApiKey en config.js.');
   const endpoint = new URL('https://sylphyy.xyz/download/ytdl');
@@ -43,6 +44,31 @@ export async function requestDownload(url, mode, { apiKey = config.sylphyyApiKey
   try { data = await response.json(); } catch { throw new Error('Sylphyy no devolvió JSON válido.'); }
   if (data?.status !== true || typeof data.result?.dl_url !== 'string' || !data.result.dl_url.trim()) throw new Error('Sylphyy no devolvió un enlace de descarga.');
   return { url: data.result.dl_url, title: String(data.result.title || 'YouTube').replace(/[\x00-\x1f<>:"/\\|?*]/g, '').slice(0, 100) || 'YouTube' };
+}
+
+export async function requestNeoxrAudio(value, { apiKey = config.neoxrApiKey, fetchImpl = fetch } = {}) {
+  const source = youtubeUrl(value);
+  if (!apiKey?.trim()) throw new Error('Falta neoxrApiKey en config.js.');
+  const endpoint = new URL('https://api.neoxr.eu/api/youtube');
+  endpoint.searchParams.set('url', source);
+  endpoint.searchParams.set('type', 'audio');
+  endpoint.searchParams.set('quality', '128kbps');
+  endpoint.searchParams.set('apikey', apiKey);
+  let response;
+  try {
+    response = await fetchImpl(endpoint, { redirect: 'error', signal: AbortSignal.timeout(config.downloads.timeoutMs) });
+  } catch {
+    // Los errores de red pueden incluir la URL con la clave: no conservar la causa.
+    throw new Error('No se pudo conectar con Neoxr.');
+  }
+  if (!response.ok) throw new Error(`Neoxr respondió HTTP ${response.status}.`);
+  let data;
+  try { data = await response.json(); } catch { throw new Error('Neoxr no devolvió JSON válido.'); }
+  if (data?.status !== true || typeof data.data?.url !== 'string') throw new Error('Neoxr no devolvió un audio descargable.');
+  let url;
+  try { url = new URL(data.data.url); } catch { throw new Error('Neoxr devolvió un enlace inválido.'); }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) throw new Error('Neoxr devolvió un destino no permitido.');
+  return { url: url.href, title: String(data.title || 'YouTube').replace(/[\x00-\x1f<>:"/\\|?*]/g, '').slice(0, 100) || 'YouTube' };
 }
 
 export async function requestNexusAudio(value, { apiKey = config.nexusApiKey, fetchImpl = fetch } = {}) {
@@ -113,6 +139,7 @@ export async function executeYoutube(ctx, mode) {
     const providers = [];
     if (config.sylphyyApiKey?.trim()) providers.push('sylphyy');
     if (mode === 'audio' && config.nexusApiKey?.trim()) providers.push('nexus');
+    if (mode === 'audio' && config.neoxrApiKey?.trim()) providers.push('neoxr');
     const { result, output } = await tryApis(providers, async provider => {
     ctx.setStage(`consulta a ${provider}`);
     const result = await deps.requestDownload(url, mode, { provider });
