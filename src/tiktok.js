@@ -21,32 +21,10 @@ export function tiktokUrl(value) {
   return url.href;
 }
 
-// Gohan documenta download=true para devolver el archivo directamente.
-// prepare debe terminar antes de aceptar un proveedor (descarga y validación).
-export async function requestTiktok(value, {
-  apiKey = config.sylphyyApiKey, fetchImpl = fetch, random = Math.random,
-  prepare = async result => result
-} = {}) {
-  const source = tiktokUrl(value);
-  const providers = random() < 0.5 ? ['sylphyy', 'gohan'] : ['gohan', 'sylphyy'];
-  for (const provider of providers) {
-    try {
-      let result;
-      if (provider === 'sylphyy') {
-        result = await requestSylphyy(source, { apiKey, fetchImpl });
-      } else {
-        const endpoint = new URL('https://api-gohan-v1.onrender.com/download/tiktok');
-        endpoint.searchParams.set('url', source);
-        endpoint.searchParams.set('download', 'true');
-        result = { url: endpoint.href, title: 'TikTok' };
-      }
-      await prepare(result);
-      return result;
-    } catch {
-      // No registrar respuestas externas, URLs firmadas ni credenciales.
-    }
-  }
-  throw new Error('No se pudo descargar el video con ninguna API de TikTok. Inténtalo más tarde.');
+export async function requestTiktok(value, { apiKey = config.sylphyyApiKey, fetchImpl = fetch, prepare = async () => {} } = {}) {
+  const result = await requestSylphyy(tiktokUrl(value), { apiKey, fetchImpl });
+  await prepare(result);
+  return result;
 }
 
 async function requestSylphyy(value, { apiKey, fetchImpl }) {
