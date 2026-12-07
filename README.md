@@ -6,7 +6,7 @@ Bot de WhatsApp exclusivo para Windows. Se maneja con archivos CMD y doble clic.
 
 1. Instala Node.js 24 o posterior con npm desde https://nodejs.org/. Es el motor interno del bot.
 2. Descarga el repositorio y extrae la carpeta.
-3. Abre **INSTALAR.cmd**. Instala las dependencias y crea una configuración vacía si no existe.
+3. Abre **INSTALAR.cmd** para instalar las dependencias. El repositorio ya incluye **config.js** con las credenciales vacías.
 4. Edita **config.js** para configurar el bot y tu clave de Sylphyy.
 5. Abre **INICIAR.cmd**.
 
@@ -26,7 +26,7 @@ No necesitas escribir comandos en una consola. Si esta copia ya tiene configurac
 | PROBAR.cmd | Ejecutar pruebas |
 | LIMPIAR.cmd | Limpiar temporales |
 
-Los CMD de inicio usan runtime/node.exe si está disponible o Node instalado en Windows. El repositorio no incluye ejecutables, dependencias instaladas, API keys, números personales ni sesiones. Conserva config.js y las carpetas de sesión únicamente en tu equipo.
+Los CMD de inicio usan runtime/node.exe si está disponible o Node instalado en Windows. El repositorio incluye config.js con claves y número vacíos. No incluye ejecutables, dependencias instaladas, API keys, números personales ni sesiones. Conserva tus credenciales y las carpetas de sesión únicamente en tu equipo; no publiques tu config.js una vez completado.
 
 El arranque rechaza otros sistemas operativos. No incluye archivos de inicio SH ni un iniciador universal.
 
