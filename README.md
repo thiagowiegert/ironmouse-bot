@@ -38,6 +38,10 @@ Consulta [configuración](CONFIGURAR.md) y [documentación](LEEME.md).
 
 `#tiktok` utiliza únicamente Sylphyy con la clave `sylphyyApiKey`.
 
+## Respaldo de Instagram
+
+`#instagram` consulta primero Sylphyy y, si la consulta falla o devuelve una lista inválida, prueba AlyaChan una vez. Configura `alyaApiKey` en `config.js` para activarlo. Conserva el orden de imágenes y videos y comprueba el tipo real de cada archivo. Las claves no se envían al CDN. Los errores durante la descarga o el envío de un carrusel no reinician el proceso, para evitar duplicados.
+
 ## Respaldo de YouTube MP3
 
 `#ytmp3` intenta primero Sylphyy y, si falla la consulta, la descarga o la conversión, prueba API Nexus una vez. Configura `nexusApiKey` en tu `config.js` local para habilitarlo. La clave se envía únicamente al endpoint HTTPS de Nexus por header; nunca al CDN. Los enlaces HTTP de `api.apinexus.fun` se convierten a HTTPS. Se mantienen los límites de tamaño, tiempo y destinos públicos. No se repite la descarga si falla el envío por WhatsApp.
