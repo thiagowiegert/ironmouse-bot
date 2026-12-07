@@ -10,6 +10,57 @@ import { loadCommands } from '../src/command-loader.js';
 
 const link = 'https://www.instagram.com/reel/DZd0irxOvOW/?hvrq=example';
 
+test('Instagram usa AlyaChan ante errores de Sylphyy, separa claves y conserva orden', async () => {
+  for (const failure of ['http', 'timeout', 'json', 'empty']) {
+    const hosts = [];
+    const result = await requestInstagram(link, {
+      apiKey: 'sylphyy-secret', alyaApiKey: 'alya-secret', fetchImpl: async (url, options) => {
+        hosts.push(url.hostname);
+        assert.equal(url.searchParams.get('url'), link);
+        assert.ok(!url.href.includes('secret'));
+        assert.equal(options.redirect, 'error');
+        if (hosts.length === 1) {
+          assert.deepEqual(options.headers, { 'X-API-Key': 'sylphyy-secret' });
+          if (failure === 'timeout') throw new Error('timeout');
+          if (failure === 'http') return { ok: false, status: 429 };
+          return { ok: true, json: async () => { if (failure === 'json') throw new Error('invalid'); return { status: true, result: [] }; } };
+        }
+        assert.equal(url.pathname, '/api/downloader/ig');
+        assert.deepEqual(options.headers, { Authorization: 'Bearer alya-secret' });
+        return { ok: true, json: async () => ({ status: true, data: { result: [
+          { type: 'image', url: 'https://cdn.example/photo', thumbnail: 'https://cdn.example/thumb' },
+          { type: 'video', url: 'https://cdn.example/video' }
+        ] } }) };
+      }
+    });
+    assert.deepEqual(hosts, ['sylphyy.xyz', 'api.alyachan.dev']);
+    assert.deepEqual(result, ['https://cdn.example/photo', 'https://cdn.example/video']);
+  }
+});
+
+test('Instagram no consulta respaldo sin clave o tras éxito y rechaza respuestas inválidas', async () => {
+  let calls = 0;
+  const success = await requestInstagram(link, { alyaApiKey: 'key', fetchImpl: async () => {
+    calls++; return { ok: true, json: async () => ({ status: true, result: ['https://cdn.example/file'] }) };
+  } });
+  assert.equal(calls, 1); assert.equal(success.length, 1);
+  calls = 0;
+  await assert.rejects(requestInstagram(link, { alyaApiKey: '', fetchImpl: async () => { calls++; throw new Error('timeout'); } }));
+  assert.equal(calls, 1);
+  for (const response of [
+    ...[400, 401, 403, 429].map(status => ({ ok: false, status })),
+    { ok: true, json: async () => { throw new Error('JSON'); } },
+    ...[null, [], [null], [{ url: 'file:///private' }], [{ url: 'https://user:pass@cdn.example/a' }]]
+      .map(result => ({ ok: true, json: async () => ({ status: true, data: { result } }) }))
+  ]) {
+    calls = 0;
+    await assert.rejects(requestInstagram(link, { alyaApiKey: 'key', fetchImpl: async () => {
+      calls++; return calls === 1 ? { ok: false, status: 500 } : response;
+    } }));
+    assert.equal(calls, 2);
+  }
+});
+
 test('Instagram valida publicaciones y reels sin aceptar dominios ajenos o perfiles', () => {
   for (const url of [link, 'https://instagram.com/p/abc_123/', 'https://www.instagram.com/tv/abc/']) assert.equal(instagramUrl(url), url);
   for (const url of ['https://instagram.com.evil.test/p/abc/', 'file:///video', 'https://instagram.com/user/', 'https://user:pass@instagram.com/p/abc/']) assert.throws(() => instagramUrl(url));
