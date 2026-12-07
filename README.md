@@ -41,11 +41,11 @@ En cada descarga, el bot mezcla al azar las APIs compatibles que tienen clave co
 | Comando | APIs |
 |---|---|
 | #ytmp3 | Sylphyy y API Nexus |
-| #instagram | Sylphyy y AlyaChan |
+| #instagram | Sylphyy |
 | #ytmp4 | Sylphyy /download/ytdl |
-| #tiktok | Sylphyy, API Nexus y AlyaChan |
+| #tiktok | Sylphyy y API Nexus |
 | #x | Sylphyy y API Nexus |
 
-Configura las claves en config.js: sylphyyApiKey, nexusApiKey y alyaApiKey. Las claves se envían exclusivamente a su propio proveedor, nunca al CDN. Cada API solo participa en los comandos para los que tiene un endpoint implementado.
+Configura las claves en config.js: sylphyyApiKey y nexusApiKey. Las claves se envían exclusivamente a su propio proveedor, nunca al CDN. Cada API solo participa en los comandos para los que tiene un endpoint implementado.
 
 Instagram prepara el carrusel completo antes de enviarlo, para poder cambiar de API sin duplicar mensajes. Los temporales se eliminan al terminar o fallar. Se mantienen los límites por archivo y de tiempo. Los enlaces HTTP del CDN api.apinexus.fun se convierten a HTTPS.

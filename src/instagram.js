@@ -22,30 +22,29 @@ export function instagramUrl(value) {
   return url.href;
 }
 
-export async function requestInstagram(value, { apiKey = config.sylphyyApiKey, alyaApiKey = config.alyaApiKey, fetchImpl = fetch, random = Math.random, prepare = async () => {} } = {}) {
+export async function requestInstagram(value, { apiKey = config.sylphyyApiKey, fetchImpl = fetch, random = Math.random, prepare = async () => {} } = {}) {
   const source = instagramUrl(value);
   const providers = [];
   if (apiKey?.trim()) providers.push('sylphyy');
-  if (alyaApiKey?.trim()) providers.push('alya');
   return tryApis(providers, async provider => {
-    const files = await requestProvider(source, { apiKey: provider === 'alya' ? alyaApiKey : apiKey, fetchImpl, alya: provider === 'alya' });
+    const files = await requestProvider(source, { apiKey, fetchImpl });
     await prepare(files, provider);
     return files;
   }, random);
 }
 
-async function requestProvider(value, { apiKey, fetchImpl, alya }) {
-  const name = alya ? 'AlyaChan' : 'Sylphyy';
-  const endpoint = new URL(alya ? 'https://api.alyachan.dev/api/downloader/ig' : 'https://sylphyy.xyz/download/instagram');
+async function requestProvider(value, { apiKey, fetchImpl }) {
+  const name = 'Sylphyy';
+  const endpoint = new URL('https://sylphyy.xyz/download/instagram');
   endpoint.searchParams.set('url', instagramUrl(value));
   const response = await fetchImpl(endpoint, {
-    headers: apiKey?.trim() ? (alya ? { Authorization: `Bearer ${apiKey}` } : { 'X-API-Key': apiKey }) : {},
+    headers: apiKey?.trim() ? { 'X-API-Key': apiKey } : {},
     redirect: 'error', signal: AbortSignal.timeout(config.downloads.timeoutMs)
   });
   if (!response.ok) throw new Error(`${name} respondió HTTP ${response.status}. No se pudo obtener la publicación de Instagram.`);
   let data;
   try { data = await response.json(); } catch { throw new Error(`${name} no devolvió JSON válido.`); }
-  const files = alya ? (Array.isArray(data?.data?.result) ? data.data.result.map(item => item?.url) : null) : data?.result;
+  const files = data?.result;
   if (data?.status !== true || !Array.isArray(files) || !files.length ||
       !files.every(value => {
         try {
