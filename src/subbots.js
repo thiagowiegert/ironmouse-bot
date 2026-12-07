@@ -8,6 +8,7 @@ import { movableAuth, moveSessionFolder, sessionPhone } from './subbot-folder.js
 import { hasSession, credentialSaver } from './session.js';
 import { createMediaCache } from './media-cache.js';
 import { makeHandler } from './handler.js';
+import { mainBotInGroup } from './subbot-group-guard.js';
 import { logCommand, status } from './console.js';
 import { logError } from './diagnostics.js';
 import { qrImage } from './qr-image.js';
@@ -125,7 +126,8 @@ export async function createSubbotManager(root, overrides = {}) {
     const handler = makeHandler(socket, async (sock, msg, command) => {
       status(`Sub-bot ${entry.id.slice(0, 8)}`, 'gray');
       await logCommand(sock, msg, command);
-    }, { isSubBot: true, subbots: manager, findQuoted: (jid, id) => entry.cache.get(jid, id) });
+    }, { isSubBot: true, shouldIgnoreGroup: jid => mainBotInGroup(socket, jid, overrides.getMainIdentity),
+      subbots: manager, findQuoted: (jid, id) => entry.cache.get(jid, id) });
     socket.ev.on('messages.upsert', ({ messages, type }) => {
       if (entry.closed || entry.socket !== socket) return;
       Promise.resolve(entry.relocation).then(async () => {

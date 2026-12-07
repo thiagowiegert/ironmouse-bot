@@ -51,3 +51,6 @@ Las pruebas locales usan conexiones simuladas y comprueban el PNG generado, las 
 ## Carpetas identificadas por número
 Al conectarse, cada sesión se guarda en subbots/NUMERO, con el prefijo de país y sin +. Durante la vinculación se usa una carpeta temporal con identificador. Las carpetas antiguas se renombran al reconectar y las escrituras de credenciales se coordinan para evitar que reaparezca el directorio anterior. Si existe otra carpeta con ese número, se conservan ambas sin sobrescribir. Si WhatsApp no proporciona un número verificable, se mantiene el identificador temporal.
 
+# Evitar respuestas duplicadas
+
+Los subbots ignoran todos los comandos en grupos donde esté el bot principal: no reaccionan ni responden. Comprueban los participantes antes de ejecutar el comando. Si no pueden verificar la presencia del principal, permanecen en silencio en ese grupo hasta poder comprobarla. Los chats privados y los grupos sin el principal siguen funcionando normalmente.

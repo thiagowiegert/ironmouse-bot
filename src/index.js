@@ -50,7 +50,10 @@ if (process.argv.includes('--new')) console.log('Nueva vinculación: se conserva
 const { state, saveCreds } = await useMultiFileAuthState(selectedAuth.path);
 credentials = credentialSaver(saveCreds);
 mediaCache = await createMediaCache(selectedAuth.path + '/media-cache.json');
-subbots = await createSubbotManager('subbots');
+subbots = await createSubbotManager('subbots', { getMainIdentity: () => ({
+  id: socket?.user?.id || state.creds.me?.id,
+  lid: socket?.user?.lid || state.creds.me?.lid
+}) });
 let subbotsRestored = false;
 if (hasSession(state.creds)) status('Sesión guardada encontrada. Reconectando sin QR...', 'green');
 let mode = process.argv.includes('--code') ? 'code' : process.argv.includes('--qr') ? 'qr' : undefined;
@@ -137,11 +140,3 @@ async function connect() {
   });
 }
 await connect().catch(async error => { logError('Inicio del bot', error); await stop(); });
-
-
-
-
-
-
-
-

@@ -17,6 +17,7 @@ export function makeHandler(socket, commandLogger = logCommand, services = {}) {
     if (seen.has(id)) return;
     seen.set(id, Date.now());
     for (const [key, time] of seen) if (Date.now() - time > 300000) seen.delete(key);
+    if (services.isSubBot && jid.endsWith('@g.us') && await services.shouldIgnoreGroup?.(jid)) return;
     const [command, ...args] = text.slice(1).split(/\s+/);
     const name = command.toLowerCase();
     const quoteCopy = () => structuredClone(message);
