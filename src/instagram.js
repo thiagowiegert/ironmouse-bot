@@ -21,24 +21,36 @@ export function instagramUrl(value) {
   return url.href;
 }
 
-export async function requestInstagram(value, { apiKey = config.sylphyyApiKey, fetchImpl = fetch } = {}) {
-  const endpoint = new URL('https://sylphyy.xyz/download/instagram');
+export async function requestInstagram(value, { apiKey = config.sylphyyApiKey, alyaApiKey = config.alyaApiKey, fetchImpl = fetch } = {}) {
+  const source = instagramUrl(value);
+  try {
+    return await requestProvider(source, { apiKey, fetchImpl, alya: false });
+  } catch (error) {
+    if (!alyaApiKey?.trim()) throw error;
+    return requestProvider(source, { apiKey: alyaApiKey, fetchImpl, alya: true });
+  }
+}
+
+async function requestProvider(value, { apiKey, fetchImpl, alya }) {
+  const name = alya ? 'AlyaChan' : 'Sylphyy';
+  const endpoint = new URL(alya ? 'https://api.alyachan.dev/api/downloader/ig' : 'https://sylphyy.xyz/download/instagram');
   endpoint.searchParams.set('url', instagramUrl(value));
   const response = await fetchImpl(endpoint, {
-    headers: apiKey?.trim() ? { 'X-API-Key': apiKey } : {},
+    headers: apiKey?.trim() ? (alya ? { Authorization: `Bearer ${apiKey}` } : { 'X-API-Key': apiKey }) : {},
     redirect: 'error', signal: AbortSignal.timeout(config.downloads.timeoutMs)
   });
-  if (!response.ok) throw new Error(`Sylphyy respondió HTTP ${response.status}. No se pudo obtener la publicación de Instagram.`);
+  if (!response.ok) throw new Error(`${name} respondió HTTP ${response.status}. No se pudo obtener la publicación de Instagram.`);
   let data;
-  try { data = await response.json(); } catch { throw new Error('Sylphyy no devolvió JSON válido.'); }
-  if (data?.status !== true || !Array.isArray(data.result) || !data.result.length ||
-      !data.result.every(value => {
+  try { data = await response.json(); } catch { throw new Error(`${name} no devolvió JSON válido.`); }
+  const files = alya ? (Array.isArray(data?.data?.result) ? data.data.result.map(item => item?.url) : null) : data?.result;
+  if (data?.status !== true || !Array.isArray(files) || !files.length ||
+      !files.every(value => {
         try {
           const url = new URL(value);
           return typeof value === 'string' && url.protocol === 'https:' && !url.username && !url.password && !url.port;
         } catch { return false; }
-      })) throw new Error('Sylphyy no devolvió archivos descargables de Instagram.');
-  return data.result;
+      })) throw new Error(`${name} no devolvió archivos descargables de Instagram.`);
+  return files;
 }
 
 export async function executeInstagram(ctx) {
@@ -47,7 +59,7 @@ export async function executeInstagram(ctx) {
   try { url = instagramUrl(ctx.args[0]); } catch (error) { return ctx.reply(error.message); }
   await ctx.reply('Preparando archivos de Instagram…');
   const deps = { requestInstagram, downloadFile, withTempJob, runFFmpeg, ...ctx.services?.instagram };
-  ctx.setStage('consulta a Sylphyy');
+  ctx.setStage('consulta a APIs de Instagram');
   const urls = await deps.requestInstagram(url);
   for (const [index, mediaUrl] of urls.entries()) {
     // Un trabajo por archivo evita acumular todo el carrusel en disco.
