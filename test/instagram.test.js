@@ -10,11 +10,42 @@ import { loadCommands } from '../src/command-loader.js';
 
 const link = 'https://www.instagram.com/reel/DZd0irxOvOW/?hvrq=example';
 
+test('Instagram sortea ambas APIs y cambia si falla preparar el carrusel antes de enviar', async () => {
+  await withTempJob('download', async directory => {
+    const photo = join(directory, 'fixture.jpg');
+    await sharp({ create: { width: 16, height: 16, channels: 3, background: 'red' } }).jpeg().toFile(photo);
+    for (const random of [() => 0, () => 0.99]) for (const sendFailure of [false, true]) {
+      const hosts = [], downloads = []; let sent = 0;
+      const ctx = { args: [link], jid: 'test', reply: async () => {}, setStage: () => {}, quoteCopy: () => ({}),
+        services: { instagram: {
+          requestInstagram: (url, options) => requestInstagram(url, { ...options, random, apiKey: 's', alyaApiKey: 'a', fetchImpl: async endpoint => {
+            hosts.push(endpoint.hostname);
+            const files = ['https://cdn.example/one', 'https://cdn.example/two'];
+            return { ok: true, json: async () => endpoint.hostname === 'sylphyy.xyz'
+              ? { status: true, result: files }
+              : { status: true, data: { result: files.map(url => ({ url })) } } };
+          } }),
+          downloadFile: async (_, target) => {
+            downloads.push(target);
+            if (downloads.length === 2) { assert.equal(sent, 0); throw new Error('descarga'); }
+            await copyFile(photo, target);
+          }
+        } }, socket: { sendMessage: async () => { sent++; if (sendFailure) throw new Error('envío'); } }
+      };
+      if (sendFailure) await assert.rejects(executeInstagram(ctx), /envío/);
+      else await executeInstagram(ctx);
+      assert.deepEqual(hosts, random() === 0 ? ['api.alyachan.dev', 'sylphyy.xyz'] : ['sylphyy.xyz', 'api.alyachan.dev']);
+      assert.equal(sent, sendFailure ? 1 : 2);
+      for (const path of downloads) await assert.rejects(access(path));
+    }
+  });
+});
+
 test('Instagram usa AlyaChan ante errores de Sylphyy, separa claves y conserva orden', async () => {
   for (const failure of ['http', 'timeout', 'json', 'empty']) {
     const hosts = [];
     const result = await requestInstagram(link, {
-      apiKey: 'sylphyy-secret', alyaApiKey: 'alya-secret', fetchImpl: async (url, options) => {
+      apiKey: 'sylphyy-secret', random: () => 0.99, alyaApiKey: 'alya-secret', fetchImpl: async (url, options) => {
         hosts.push(url.hostname);
         assert.equal(url.searchParams.get('url'), link);
         assert.ok(!url.href.includes('secret'));
@@ -40,12 +71,12 @@ test('Instagram usa AlyaChan ante errores de Sylphyy, separa claves y conserva o
 
 test('Instagram no consulta respaldo sin clave o tras éxito y rechaza respuestas inválidas', async () => {
   let calls = 0;
-  const success = await requestInstagram(link, { alyaApiKey: 'key', fetchImpl: async () => {
+  const success = await requestInstagram(link, { random: () => 0.99, alyaApiKey: 'key', fetchImpl: async () => {
     calls++; return { ok: true, json: async () => ({ status: true, result: ['https://cdn.example/file'] }) };
   } });
   assert.equal(calls, 1); assert.equal(success.length, 1);
   calls = 0;
-  await assert.rejects(requestInstagram(link, { alyaApiKey: '', fetchImpl: async () => { calls++; throw new Error('timeout'); } }));
+  await assert.rejects(requestInstagram(link, { random: () => 0.99, alyaApiKey: '', fetchImpl: async () => { calls++; throw new Error('timeout'); } }));
   assert.equal(calls, 1);
   for (const response of [
     ...[400, 401, 403, 429].map(status => ({ ok: false, status })),
@@ -54,7 +85,7 @@ test('Instagram no consulta respaldo sin clave o tras éxito y rechaza respuesta
       .map(result => ({ ok: true, json: async () => ({ status: true, data: { result } }) }))
   ]) {
     calls = 0;
-    await assert.rejects(requestInstagram(link, { alyaApiKey: 'key', fetchImpl: async () => {
+    await assert.rejects(requestInstagram(link, { random: () => 0.99, alyaApiKey: 'key', fetchImpl: async () => {
       calls++; return calls === 1 ? { ok: false, status: 500 } : response;
     } }));
     assert.equal(calls, 2);
@@ -105,7 +136,7 @@ test('Instagram distingue imagen/video sin extensión, conserva orden y limpia a
       const paths = [], types = [];
       const ctx = {
         args: [link], jid: 'test', reply: async () => {}, setStage: () => {}, quoteCopy: () => ({ key: { id: 'quoted' } }),
-        services: { instagram: { requestInstagram: async () => [photo, video], downloadFile: async (source, target) => copyFile(source, target) } },
+        services: { instagram: { requestInstagram: async (_, { prepare }) => { await prepare([photo, video]); return [photo, video]; }, downloadFile: async (source, target) => copyFile(source, target) } },
         socket: { sendMessage: async (_, body, options) => {
           const path = (body.image || body.video).url;
           paths.push(path); types.push(body.mimetype);
@@ -126,7 +157,7 @@ test('Instagram distingue imagen/video sin extensión, conserva orden y limpia a
     let downloaded;
     await assert.rejects(executeInstagram({
       args: [link], reply: async () => {}, setStage: () => {},
-      services: { instagram: { requestInstagram: async () => ['mock'], downloadFile: async (_, target) => {
+      services: { instagram: { requestInstagram: async (_, { prepare }) => { await prepare(['mock']); return ['mock']; }, downloadFile: async (_, target) => {
         downloaded = target;
         await writeFile(target, '<html>Error remoto</html>');
       } } },

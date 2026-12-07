@@ -1,4 +1,5 @@
 import config from '../config.js';
+import { tryApis } from './api-pool.js';
 import { join } from 'node:path';
 import { createWriteStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
@@ -22,17 +23,18 @@ export function youtubeUrl(value) {
   return `https://www.youtube.com/watch?v=${id}`;
 }
 
-export async function requestDownload(url, mode, { apiKey = config.sylphyyApiKey, nexusApiKey = config.nexusApiKey, fetchImpl = fetch, backup = false } = {}) {
+export async function requestDownload(url, mode, { apiKey = config.sylphyyApiKey, nexusApiKey = config.nexusApiKey, fetchImpl = fetch, provider = 'sylphyy' } = {}) {
   if (!['audio', 'video'].includes(mode)) throw new Error('Modo de descarga inválido.');
-  if (backup && mode === 'audio') return requestNexusAudio(url, { apiKey: nexusApiKey, fetchImpl });
+  if (provider === 'nexus' && mode === 'audio') return requestNexusAudio(url, { apiKey: nexusApiKey, fetchImpl });
+  if (provider !== 'sylphyy') throw new Error('API incompatible con este comando de YouTube.');
   if (!apiKey.trim()) throw new Error('Falta sylphyyApiKey en config.js.');
-  const endpoint = new URL(backup ? 'https://sylphyy.xyz/download/v2/ytmp4' : 'https://sylphyy.xyz/download/ytdl');
+  const endpoint = new URL('https://sylphyy.xyz/download/ytdl');
   endpoint.searchParams.set('url', youtubeUrl(url));
-  if (!backup) endpoint.searchParams.set('mode', mode);
+  endpoint.searchParams.set('mode', mode);
   // Sylphyy usa 128 por defecto incluso en modo video, y devuelve un MP3.
   const quality = mode === 'video' ? String(config.downloads.videoQuality || '1080') : '320';
   if (mode === 'video' && !['144', '240', '360', '480', '720', '1080'].includes(quality)) throw new Error('downloads.videoQuality debe ser 144, 240, 360, 480, 720 o 1080.');
-  if (!backup) endpoint.searchParams.set('q', quality);
+  endpoint.searchParams.set('q', quality);
   const response = await fetchImpl(endpoint, {
     headers: { 'X-API-Key': apiKey }, redirect: 'error', signal: AbortSignal.timeout(config.downloads.timeoutMs)
   });
@@ -45,7 +47,7 @@ export async function requestDownload(url, mode, { apiKey = config.sylphyyApiKey
 
 export async function requestNexusAudio(value, { apiKey = config.nexusApiKey, fetchImpl = fetch } = {}) {
   const source = youtubeUrl(value);
-  if (!apiKey?.trim()) throw new Error('Falta nexusApiKey en config.js para usar el respaldo de audio.');
+  if (!apiKey?.trim()) throw new Error('Falta nexusApiKey en config.js para usar API Nexus.');
   const response = await fetchImpl('https://panel.apinexus.fun/api/youtube/mp3', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey },
     body: JSON.stringify({ url: source }), redirect: 'error',
@@ -108,14 +110,14 @@ export async function executeYoutube(ctx, mode) {
   await ctx.reply(mode === 'audio' ? 'Preparando audio de YouTube…' : 'Preparando video de YouTube…');
   const deps = { requestDownload, downloadFile, runFFmpeg, withTempJob, ...ctx.services?.youtube };
   await deps.withTempJob('download', async directory => {
-    let result, output;
-    const backups = mode === 'video' || config.nexusApiKey?.trim() ? [false, true] : [false];
-    for (const backup of backups) {
-    try {
-    ctx.setStage(backup ? (mode === 'audio' ? 'consulta a API Nexus (respaldo)' : 'consulta a Sylphyy v2 (respaldo)') : 'consulta a Sylphyy');
-    result = await deps.requestDownload(url, mode, { backup });
-    const input = join(directory, backup ? 'original-v2' : 'original');
-    output = join(directory, mode === 'audio' ? (backup ? 'audio-nexus.mp3' : 'audio.mp3') : backup ? 'video-v2.mp4' : 'video.mp4');
+    const providers = [];
+    if (config.sylphyyApiKey?.trim()) providers.push('sylphyy');
+    if (mode === 'audio' && config.nexusApiKey?.trim()) providers.push('nexus');
+    const { result, output } = await tryApis(providers, async provider => {
+    ctx.setStage(`consulta a ${provider}`);
+    const result = await deps.requestDownload(url, mode, { provider });
+    const input = join(directory, `original-${provider}`);
+    const output = join(directory, `${provider}.${mode === 'audio' ? 'mp3' : 'mp4'}`);
     ctx.setStage('descarga de YouTube');
     await deps.downloadFile(result.url, input);
     ctx.setStage('conversión de YouTube');
@@ -131,11 +133,8 @@ export async function executeYoutube(ctx, mode) {
       throw cause;
     }
     if ((await stat(output)).size > config.downloads.maxMB * 1024 * 1024) throw new Error('El archivo convertido supera downloads.maxMB.');
-    break;
-    } catch (error) {
-      if (backup === backups.at(-1)) throw error;
-    }
-    }
+    return { result, output };
+    }, deps.random);
     ctx.setStage('envío de YouTube');
     await ctx.socket.sendMessage(ctx.jid, mode === 'audio'
       ? { audio: { url: output }, mimetype: 'audio/mpeg', fileName: `${result.title}.mp3` }

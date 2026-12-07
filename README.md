@@ -34,18 +34,18 @@ Comandos de WhatsApp: `#menu`, `#ping`, `#s`, `#saud`, `#ytmp3`, `#ytmp4`, `#tik
 
 Consulta [configuración](CONFIGURAR.md) y [documentación](LEEME.md).
 
-## API de TikTok
+## Selección de APIs
 
-`#tiktok` utiliza únicamente Sylphyy con la clave `sylphyyApiKey`.
+En cada descarga, el bot mezcla al azar las APIs compatibles que tienen clave configurada. Si falla la consulta, descarga o preparación del archivo, intenta la siguiente una sola vez. Los errores de envío por WhatsApp no reinician la descarga.
 
-## Respaldo de Instagram
+| Comando | APIs |
+|---|---|
+| #ytmp3 | Sylphyy y API Nexus |
+| #instagram | Sylphyy y AlyaChan |
+| #ytmp4 | Sylphyy /download/ytdl |
+| #tiktok | Sylphyy |
+| #x | Sylphyy |
 
-`#instagram` consulta primero Sylphyy y, si la consulta falla o devuelve una lista inválida, prueba AlyaChan una vez. Configura `alyaApiKey` en `config.js` para activarlo. Conserva el orden de imágenes y videos y comprueba el tipo real de cada archivo. Las claves no se envían al CDN. Los errores durante la descarga o el envío de un carrusel no reinician el proceso, para evitar duplicados.
+Configura las claves en config.js: sylphyyApiKey, nexusApiKey y alyaApiKey. Las claves se envían exclusivamente a su propio proveedor, nunca al CDN. Cada API solo participa en los comandos para los que tiene un endpoint implementado.
 
-## Respaldo de YouTube MP3
-
-`#ytmp3` intenta primero Sylphyy y, si falla la consulta, la descarga o la conversión, prueba API Nexus una vez. Configura `nexusApiKey` en tu `config.js` local para habilitarlo. La clave se envía únicamente al endpoint HTTPS de Nexus por header; nunca al CDN. Los enlaces HTTP de `api.apinexus.fun` se convierten a HTTPS. Se mantienen los límites de tamaño, tiempo y destinos públicos. No se repite la descarga si falla el envío por WhatsApp.
-
-## Respaldo de YouTube MP4
-
-`#ytmp4` intenta primero `/download/ytdl`. Si falla la consulta, la descarga o la preparación del video, prueba una vez `/download/v2/ytmp4` de Sylphyy. Ambos usan la misma clave configurada, enviada en el header. El respaldo usa la calidad que entregue ese endpoint; no se le envía el parámetro de calidad del endpoint principal. Un error al enviar el video por WhatsApp no provoca otra descarga.
+Instagram prepara el carrusel completo antes de enviarlo, para poder cambiar de API sin duplicar mensajes. Los temporales se eliminan al terminar o fallar. Se mantienen los límites por archivo y de tiempo. Los enlaces HTTP del CDN api.apinexus.fun se convierten a HTTPS.

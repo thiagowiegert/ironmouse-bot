@@ -1,4 +1,5 @@
 import config from '../config.js';
+import { tryApis } from './api-pool.js';
 import { join } from 'node:path';
 import { stat } from 'node:fs/promises';
 import sharp from 'sharp';
@@ -21,14 +22,16 @@ export function instagramUrl(value) {
   return url.href;
 }
 
-export async function requestInstagram(value, { apiKey = config.sylphyyApiKey, alyaApiKey = config.alyaApiKey, fetchImpl = fetch } = {}) {
+export async function requestInstagram(value, { apiKey = config.sylphyyApiKey, alyaApiKey = config.alyaApiKey, fetchImpl = fetch, random = Math.random, prepare = async () => {} } = {}) {
   const source = instagramUrl(value);
-  try {
-    return await requestProvider(source, { apiKey, fetchImpl, alya: false });
-  } catch (error) {
-    if (!alyaApiKey?.trim()) throw error;
-    return requestProvider(source, { apiKey: alyaApiKey, fetchImpl, alya: true });
-  }
+  const providers = [];
+  if (apiKey?.trim()) providers.push('sylphyy');
+  if (alyaApiKey?.trim()) providers.push('alya');
+  return tryApis(providers, async provider => {
+    const files = await requestProvider(source, { apiKey: provider === 'alya' ? alyaApiKey : apiKey, fetchImpl, alya: provider === 'alya' });
+    await prepare(files, provider);
+    return files;
+  }, random);
 }
 
 async function requestProvider(value, { apiKey, fetchImpl, alya }) {
@@ -60,27 +63,34 @@ export async function executeInstagram(ctx) {
   await ctx.reply('Preparando archivos de Instagram…');
   const deps = { requestInstagram, downloadFile, withTempJob, runFFmpeg, ...ctx.services?.instagram };
   ctx.setStage('consulta a APIs de Instagram');
-  const urls = await deps.requestInstagram(url);
-  for (const [index, mediaUrl] of urls.entries()) {
-    // Un trabajo por archivo evita acumular todo el carrusel en disco.
-    await deps.withTempJob('download', async directory => {
-      const input = join(directory, 'original');
+  await deps.withTempJob('download', async directory => {
+    let prepared = [];
+    const prepare = async (urls, provider = 'instagram') => {
+    prepared = [];
+    for (const [index, mediaUrl] of urls.entries()) {
+      const input = join(directory, `${provider}-${index}-original`);
       ctx.setStage(`descarga de Instagram ${index + 1}/${urls.length}`);
       await deps.downloadFile(mediaUrl, input);
       ctx.setStage('preparación de Instagram');
       // Los enlaces con token no indican el tipo: inspeccionar el archivo real.
       const metadata = await sharp(input, { limitInputPixels: 40000000 }).metadata().catch(() => null);
       const isImage = Boolean(metadata);
-      const output = join(directory, isImage ? 'instagram.jpg' : 'instagram.mp4');
+      const output = join(directory, `${provider}-${index}.${isImage ? 'jpg' : 'mp4'}`);
       if (isImage) await sharp(input, { limitInputPixels: 40000000 }).rotate().jpeg({ quality: 90 }).toFile(output);
       else await deps.runFFmpeg(['-i', input, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-movflags', '+faststart', output]);
       if ((await stat(output)).size > config.downloads.maxMB * 1024 * 1024) throw new Error('El archivo supera downloads.maxMB.');
-      ctx.setStage(`envío de Instagram ${index + 1}/${urls.length}`);
+      prepared.push({ output, isImage });
+    }
+    };
+    await deps.requestInstagram(url, { prepare, random: deps.random });
+    // Enviar solo después de preparar todo: un cambio de API no duplica el carrusel.
+    for (const [index, { output, isImage }] of prepared.entries()) {
+      ctx.setStage(`envío de Instagram ${index + 1}/${prepared.length}`);
       await ctx.socket.sendMessage(ctx.jid, {
         [isImage ? 'image' : 'video']: { url: output },
         mimetype: isImage ? 'image/jpeg' : 'video/mp4',
-        caption: `Instagram · ${index + 1}/${urls.length}`
+        caption: `Instagram · ${index + 1}/${prepared.length}`
       }, { quoted: ctx.quoteCopy() });
-    });
-  }
+    }
+  });
 }

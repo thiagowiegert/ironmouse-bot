@@ -5,7 +5,7 @@ import config from '../config.js';
 
 test('Nexus recibe solo su clave por POST y normaliza el CDN a HTTPS', async () => {
   const result = await requestDownload('https://youtu.be/ZBxBZaTd0wI', 'audio', {
-    backup: true, apiKey: 'sylphyy-secret', nexusApiKey: 'nexus-secret', fetchImpl: async (url, options) => {
+    provider: 'nexus', apiKey: 'sylphyy-secret', nexusApiKey: 'nexus-secret', fetchImpl: async (url, options) => {
       assert.equal(url, 'https://panel.apinexus.fun/api/youtube/mp3');
       assert.equal(options.method, 'POST');
       assert.equal(options.headers['x-api-key'], 'nexus-secret');
@@ -52,75 +52,39 @@ import { runFFmpeg } from '../src/media.js';
 import { copyFile, access, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-test('Respaldo v2 usa solo url y mantiene la clave en el header', async () => {
-  const result = await requestDownload('https://youtu.be/ZBxBZaTd0wI', 'video', {
-    backup: true, apiKey: 'secret', fetchImpl: async (url, options) => {
-      assert.equal(url.pathname, '/download/v2/ytmp4');
-      assert.deepEqual([...url.searchParams.keys()], ['url']);
-      assert.equal(options.headers['X-API-Key'], 'secret');
-      assert.equal(options.redirect, 'error');
-      return { ok: true, json: async () => ({ status: true, result: { title: 'Video', dl_url: 'https://cdn.example/video.mp4' } }) };
-    }
-  });
-  assert.equal(result.title, 'Video');
-});
-
-test('ytmp4 usa respaldo ante fallos de consulta, descarga o conversión, sin duplicar envíos', async () => {
-  for (const failure of ['consulta', 'descarga', 'conversión', 'ambos', 'envío', 'ninguno']) {
-    const attempts = [];
-    let sends = 0, output;
-    const ctx = {
-      args: ['https://youtu.be/ZBxBZaTd0wI'], command: 'ytmp4', jid: 'test',
-      reply: async () => {}, setStage: () => {}, quoteCopy: () => ({}),
-      services: { youtube: {
-        requestDownload: async (_, mode, { backup }) => {
-          assert.equal(mode, 'video'); attempts.push(backup);
-          if (failure === 'ambos' || (!backup && failure === 'consulta')) throw new Error('consulta');
-          return { url: backup ? 'backup' : 'primary', title: 'Video' };
-        },
-        downloadFile: async (url, target) => {
-          if (url === 'primary' && failure === 'descarga') throw new Error('descarga');
-          await writeFile(target, 'fixture');
-        },
-        runFFmpeg: async args => {
-          if (attempts.length === 1 && failure === 'conversión') throw new Error('conversión');
-          output = args.at(-1); await writeFile(output, 'video');
-        }
-      } },
-      socket: { sendMessage: async () => { sends++; if (failure === 'envío') throw new Error('envío'); } }
-    };
-    if (['ambos', 'envío'].includes(failure)) await assert.rejects(executeYoutube(ctx, 'video'));
-    else await executeYoutube(ctx, 'video');
-    assert.deepEqual(attempts, ['ninguno', 'envío'].includes(failure) ? [false] : [false, true]);
-    assert.equal(sends, failure === 'ambos' ? 0 : 1);
-    if (output) await assert.rejects(access(output), { code: 'ENOENT' });
-  }
-});
-
-test('ytmp3 activa Nexus con clave y no repite el envío', async () => {
-  const previous = config.nexusApiKey;
+test('ytmp3 sortea APIs y cambia ante fallos de consulta, descarga o conversión', async () => {
+  const previous = { sylphyyApiKey: config.sylphyyApiKey, nexusApiKey: config.nexusApiKey };
+  Object.assign(config, { sylphyyApiKey: 'test', nexusApiKey: 'test' });
   try {
-    for (const key of ['', 'test-key']) {
-      config.nexusApiKey = key;
-      const attempts = []; let sends = 0;
-      const ctx = {
-        args: ['https://youtu.be/ZBxBZaTd0wI'], command: 'ytmp3', jid: 'test',
-        reply: async () => {}, setStage: () => {}, quoteCopy: () => ({}),
-        services: { youtube: {
-          requestDownload: async (_, mode, { backup }) => {
-            assert.equal(mode, 'audio'); attempts.push(backup);
-            if (!backup) throw new Error('Sylphyy no disponible');
+    for (const random of [() => 0, () => 0.99]) for (const failure of ['consulta', 'descarga', 'conversión', 'ambos', 'envío', 'ninguno']) {
+      const calls = []; let sends = 0; const paths = [];
+      const ctx = { args: ['https://youtu.be/ZBxBZaTd0wI'], command: 'ytmp3', jid: 'test', reply: async () => {}, setStage: () => {}, quoteCopy: () => ({}),
+        services: { youtube: { random,
+          requestDownload: async (_, mode, { provider }) => {
+            assert.equal(mode, 'audio'); calls.push(provider);
+            if (failure === 'ambos' || (calls.length === 1 && failure === 'consulta')) throw new Error('consulta');
             return { url: 'mock', title: 'Audio' };
           },
-          downloadFile: async (_, target) => writeFile(target, 'audio'),
-          runFFmpeg: async args => writeFile(args.at(-1), 'mp3')
-        } }, socket: { sendMessage: async (_, body) => { sends++; assert.equal(body.mimetype, 'audio/mpeg'); throw new Error('envío'); } }
+          downloadFile: async (_, target) => { paths.push(target); await writeFile(target, 'audio'); if (calls.length === 1 && failure === 'descarga') throw new Error('descarga'); },
+          runFFmpeg: async args => { if (calls.length === 1 && failure === 'conversión') throw new Error('conversión'); paths.push(args.at(-1)); await writeFile(args.at(-1), 'mp3'); }
+        } }, socket: { sendMessage: async () => { sends++; if (failure === 'envío') throw new Error('envío'); } }
       };
-      await assert.rejects(executeYoutube(ctx, 'audio'), key ? /envío/ : /Sylphyy/);
-      assert.deepEqual(attempts, key ? [false, true] : [false]);
-      assert.equal(sends, key ? 1 : 0);
+      if (['ambos', 'envío'].includes(failure)) await assert.rejects(executeYoutube(ctx, 'audio'));
+      else await executeYoutube(ctx, 'audio');
+      const order = random() === 0 ? ['nexus', 'sylphyy'] : ['sylphyy', 'nexus'];
+      assert.deepEqual(calls, ['envío', 'ninguno'].includes(failure) ? order.slice(0, 1) : order);
+      assert.equal(sends, failure === 'ambos' ? 0 : 1);
+      for (const path of paths) await assert.rejects(access(path));
     }
-  } finally { config.nexusApiKey = previous; }
+    for (const mode of ['audio', 'video']) {
+      config.nexusApiKey = '';
+      let calls = 0;
+      await assert.rejects(executeYoutube({ args: ['https://youtu.be/ZBxBZaTd0wI'], reply: async () => {}, setStage: () => {}, services: { youtube: {
+        requestDownload: async (_, __, { provider }) => { calls++; assert.equal(provider, 'sylphyy'); throw new Error('fallo'); }
+      } } }, mode));
+      assert.equal(calls, 1);
+    }
+  } finally { Object.assign(config, previous); }
 });
 
 test('ytmp3 y ytmp4 convierten y limpian archivos incluso si falla el envío', async () => {
