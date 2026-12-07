@@ -22,23 +22,24 @@ export function youtubeUrl(value) {
   return `https://www.youtube.com/watch?v=${id}`;
 }
 
-export async function requestDownload(url, mode, { apiKey = config.sylphyyApiKey, fetchImpl = fetch } = {}) {
+export async function requestDownload(url, mode, { apiKey = config.sylphyyApiKey, fetchImpl = fetch, backup = false } = {}) {
   if (!['audio', 'video'].includes(mode)) throw new Error('Modo de descarga inválido.');
+  if (backup && mode !== 'video') throw new Error('El respaldo ytmp4 solo admite video.');
   if (!apiKey.trim()) throw new Error('Falta sylphyyApiKey en config.js.');
-  const endpoint = new URL('https://sylphyy.xyz/download/ytdl');
+  const endpoint = new URL(backup ? 'https://sylphyy.xyz/download/v2/ytmp4' : 'https://sylphyy.xyz/download/ytdl');
   endpoint.searchParams.set('url', youtubeUrl(url));
-  endpoint.searchParams.set('mode', mode);
+  if (!backup) endpoint.searchParams.set('mode', mode);
   // Sylphyy usa 128 por defecto incluso en modo video, y devuelve un MP3.
   const quality = mode === 'video' ? String(config.downloads.videoQuality || '1080') : '320';
   if (mode === 'video' && !['144', '240', '360', '480', '720', '1080'].includes(quality)) throw new Error('downloads.videoQuality debe ser 144, 240, 360, 480, 720 o 1080.');
-  endpoint.searchParams.set('q', quality);
+  if (!backup) endpoint.searchParams.set('q', quality);
   const response = await fetchImpl(endpoint, {
     headers: { 'X-API-Key': apiKey }, redirect: 'error', signal: AbortSignal.timeout(config.downloads.timeoutMs)
   });
   if (!response.ok) throw new Error(`Sylphyy respondió HTTP ${response.status}. Revisa la clave y la cuota en su panel.`);
   let data;
   try { data = await response.json(); } catch { throw new Error('Sylphyy no devolvió JSON válido.'); }
-  if (data?.status !== true || typeof data.result?.dl_url !== 'string') throw new Error('Sylphyy no devolvió un enlace de descarga.');
+  if (data?.status !== true || typeof data.result?.dl_url !== 'string' || !data.result.dl_url.trim()) throw new Error('Sylphyy no devolvió un enlace de descarga.');
   return { url: data.result.dl_url, title: String(data.result.title || 'YouTube').replace(/[\x00-\x1f<>:"/\\|?*]/g, '').slice(0, 100) || 'YouTube' };
 }
 
@@ -85,11 +86,15 @@ export async function executeYoutube(ctx, mode) {
   let url;
   try { url = youtubeUrl(ctx.args[0]); } catch (error) { return ctx.reply(error.message); }
   await ctx.reply(mode === 'audio' ? 'Preparando audio de YouTube…' : 'Preparando video de YouTube…');
-  const deps = { requestDownload, downloadFile, runFFmpeg, withTempJob, ...ctx.services.youtube };
-  ctx.setStage('consulta a Sylphyy');
-  const result = await deps.requestDownload(url, mode);
+  const deps = { requestDownload, downloadFile, runFFmpeg, withTempJob, ...ctx.services?.youtube };
   await deps.withTempJob('download', async directory => {
-    const input = join(directory, 'original'), output = join(directory, mode === 'audio' ? 'audio.mp3' : 'video.mp4');
+    let result, output;
+    for (const backup of mode === 'video' ? [false, true] : [false]) {
+    try {
+    ctx.setStage(backup ? 'consulta a Sylphyy v2 (respaldo)' : 'consulta a Sylphyy');
+    result = await deps.requestDownload(url, mode, { backup });
+    const input = join(directory, backup ? 'original-v2' : 'original');
+    output = join(directory, mode === 'audio' ? 'audio.mp3' : backup ? 'video-v2.mp4' : 'video.mp4');
     ctx.setStage('descarga de YouTube');
     await deps.downloadFile(result.url, input);
     ctx.setStage('conversión de YouTube');
@@ -105,6 +110,11 @@ export async function executeYoutube(ctx, mode) {
       throw cause;
     }
     if ((await stat(output)).size > config.downloads.maxMB * 1024 * 1024) throw new Error('El archivo convertido supera downloads.maxMB.');
+    break;
+    } catch (error) {
+      if (mode !== 'video' || backup) throw error;
+    }
+    }
     ctx.setStage('envío de YouTube');
     await ctx.socket.sendMessage(ctx.jid, mode === 'audio'
       ? { audio: { url: output }, mimetype: 'audio/mpeg', fileName: `${result.title}.mp3` }
