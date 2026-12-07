@@ -29,8 +29,53 @@ test('Errores de API y configuración no exponen clave ni cuerpo remoto', async 
 import { executeYoutube } from '../src/youtube.js';
 import { withTempJob } from '../src/cleanup.js';
 import { runFFmpeg } from '../src/media.js';
-import { copyFile, access } from 'node:fs/promises';
+import { copyFile, access, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+
+test('Respaldo v2 usa solo url y mantiene la clave en el header', async () => {
+  const result = await requestDownload('https://youtu.be/ZBxBZaTd0wI', 'video', {
+    backup: true, apiKey: 'secret', fetchImpl: async (url, options) => {
+      assert.equal(url.pathname, '/download/v2/ytmp4');
+      assert.deepEqual([...url.searchParams.keys()], ['url']);
+      assert.equal(options.headers['X-API-Key'], 'secret');
+      assert.equal(options.redirect, 'error');
+      return { ok: true, json: async () => ({ status: true, result: { title: 'Video', dl_url: 'https://cdn.example/video.mp4' } }) };
+    }
+  });
+  assert.equal(result.title, 'Video');
+});
+
+test('ytmp4 usa respaldo ante fallos de consulta, descarga o conversión, sin duplicar envíos', async () => {
+  for (const failure of ['consulta', 'descarga', 'conversión', 'ambos', 'envío', 'ninguno']) {
+    const attempts = [];
+    let sends = 0, output;
+    const ctx = {
+      args: ['https://youtu.be/ZBxBZaTd0wI'], command: 'ytmp4', jid: 'test',
+      reply: async () => {}, setStage: () => {}, quoteCopy: () => ({}),
+      services: { youtube: {
+        requestDownload: async (_, mode, { backup }) => {
+          assert.equal(mode, 'video'); attempts.push(backup);
+          if (failure === 'ambos' || (!backup && failure === 'consulta')) throw new Error('consulta');
+          return { url: backup ? 'backup' : 'primary', title: 'Video' };
+        },
+        downloadFile: async (url, target) => {
+          if (url === 'primary' && failure === 'descarga') throw new Error('descarga');
+          await writeFile(target, 'fixture');
+        },
+        runFFmpeg: async args => {
+          if (attempts.length === 1 && failure === 'conversión') throw new Error('conversión');
+          output = args.at(-1); await writeFile(output, 'video');
+        }
+      } },
+      socket: { sendMessage: async () => { sends++; if (failure === 'envío') throw new Error('envío'); } }
+    };
+    if (['ambos', 'envío'].includes(failure)) await assert.rejects(executeYoutube(ctx, 'video'));
+    else await executeYoutube(ctx, 'video');
+    assert.deepEqual(attempts, ['ninguno', 'envío'].includes(failure) ? [false] : [false, true]);
+    assert.equal(sends, failure === 'ambos' ? 0 : 1);
+    if (output) await assert.rejects(access(output), { code: 'ENOENT' });
+  }
+});
 
 test('ytmp3 y ytmp4 convierten y limpian archivos incluso si falla el envío', async () => {
   await withTempJob('download', async directory => {
