@@ -1,4 +1,5 @@
 import config from '../config.js';
+import { tryApis } from './api-pool.js';
 import { join } from 'node:path';
 import { stat } from 'node:fs/promises';
 import { downloadFile } from './youtube.js';
@@ -21,10 +22,34 @@ export function tiktokUrl(value) {
   return url.href;
 }
 
-export async function requestTiktok(value, { apiKey = config.sylphyyApiKey, fetchImpl = fetch, prepare = async () => {} } = {}) {
-  const result = await requestSylphyy(tiktokUrl(value), { apiKey, fetchImpl });
-  await prepare(result);
-  return result;
+export async function requestTiktok(value, { apiKey = config.sylphyyApiKey, nexusApiKey = config.nexusApiKey, fetchImpl = fetch, prepare = async () => {}, random = Math.random } = {}) {
+  const source = tiktokUrl(value);
+  const providers = [];
+  if (apiKey?.trim()) providers.push('sylphyy');
+  if (nexusApiKey?.trim()) providers.push('nexus');
+  return tryApis(providers, async provider => {
+    const result = provider === 'nexus'
+      ? await requestNexus(source, { apiKey: nexusApiKey, fetchImpl })
+      : await requestSylphyy(source, { apiKey, fetchImpl });
+    await prepare(result);
+    return result;
+  }, random);
+}
+
+async function requestNexus(source, { apiKey, fetchImpl }) {
+  const response = await fetchImpl('https://panel.apinexus.fun/api/tiktok/descargar', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey },
+    body: JSON.stringify({ url: source }), redirect: 'error',
+    signal: AbortSignal.timeout(config.downloads.timeoutMs)
+  });
+  if (!response.ok) throw new Error(`API Nexus respondió HTTP ${response.status}. No se pudo obtener el video de TikTok.`);
+  let data;
+  try { data = await response.json(); } catch { throw new Error('API Nexus no devolvió JSON válido.'); }
+  if (data?.success !== true || typeof data.data?.videoUrl !== 'string') throw new Error('API Nexus no devolvió un video descargable de TikTok.');
+  let url;
+  try { url = new URL(data.data.videoUrl); } catch { throw new Error('API Nexus devolvió un enlace inválido.'); }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) throw new Error('API Nexus devolvió un destino no permitido.');
+  return { url: url.href, title: String(data.data.titulo || 'TikTok').replace(/[\x00-\x1f<>:"/\\|?*]/g, '').slice(0, 100) || 'TikTok' };
 }
 
 async function requestSylphyy(value, { apiKey, fetchImpl }) {
@@ -59,7 +84,7 @@ export async function executeTiktok(ctx) {
       if ((await stat(output)).size > config.downloads.maxMB * 1024 * 1024) throw new Error('El video supera downloads.maxMB.');
     };
     ctx.setStage('consulta a APIs de TikTok');
-    const result = await deps.requestTiktok(url, { prepare });
+    const result = await deps.requestTiktok(url, { prepare, random: deps.random });
     ctx.setStage('envío de TikTok');
     await ctx.socket.sendMessage(ctx.jid, {
       video: { url: output }, mimetype: 'video/mp4', caption: result.title, fileName: `${result.title}.mp4`

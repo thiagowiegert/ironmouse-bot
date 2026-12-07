@@ -5,7 +5,7 @@ Abre `config.js` en la carpeta principal y reinicia INICIAR.cmd después de guar
 - `botName`: nombre mostrado en el menú, ping y consola.
 - `ownerNumber`: tu número internacional, solo dígitos. Los comandos que tengan `ownerOnly: true` solo permiten este número. Los comandos actuales son públicos. Cada comando recibe `config` e `isOwner` en su contexto.
 - `sylphyyApiKey`: coloca aquí tu clave de Sylphyy. Se envía mediante X-API-Key únicamente a Sylphyy. No publiques este archivo ni tu clave.
-- `nexusApiKey`: clave de API Nexus, opcional. Incluye Nexus en la selección aleatoria de `#ytmp3`; si una API falla, se prueba otra. Se envía solo a `https://panel.apinexus.fun/api/youtube/mp3`, mediante `x-api-key`. Si queda vacía, no se consulta Nexus. Reinicia el bot después de cambiarla.
+- `nexusApiKey`: clave de API Nexus, opcional. Incluye Nexus en la selección aleatoria de `#ytmp3` y `#tiktok`; si una API falla, se prueba otra. Se envía solo a los endpoints `/api/youtube/mp3` y `/api/tiktok/descargar` de `https://panel.apinexus.fun`, mediante `x-api-key`. Si queda vacía, no se consulta Nexus. Reinicia el bot después de cambiarla.
 - `alyaApiKey`: clave de AlyaChan, opcional. Incluye AlyaChan en la selección aleatoria de `#instagram`; si una API falla, se prueba otra. Se envía únicamente a `https://api.alyachan.dev/api/downloader/ig` con `Authorization: Bearer`. Déjala vacía para desactivarlo y reinicia después de cambiarla.
 - `downloads.maxMB`: tamaño máximo por archivo para descargas de YouTube, TikTok, Instagram y archivos convertidos (100 MB por defecto). No afecta a los stickers.
 - `downloads.timeoutMs`: tiempo máximo de consulta/descarga. La conversión tiene un máximo de tres minutos.
@@ -16,7 +16,7 @@ Uso: `#ytmp3 https://youtu.be/LJhG4yob_Rk` o `#ytmp4 https://youtu.be/LJhG4yob_R
 
 Instagram: `#instagram https://www.instagram.com/reel/DZd0irxOvOW/`. Acepta publicaciones y reels. Consulta `/download/instagram` de Sylphyy y envía cada imagen o video devuelto, en orden. La clave se toma de `sylphyyApiKey` y se envía mediante `X-API-Key`. Reinicia el bot para cargar el comando y la entrada de `#menu`.
 
-TikTok: `#tiktok https://vt.tiktok.com/ZSsW8t1Bo/`. Acepta enlaces cortos y enlaces completos de videos. Consulta `/download/tiktok` de Sylphyy y envía el video como MP4, usando `play` (o `hdplay` si falta). Usa la misma clave configurada cuando está disponible. Reinicia el bot para cargar el comando; aparecerá en `#menu`.
+TikTok: `#tiktok https://vt.tiktok.com/ZSsW8t1Bo/`. Acepta enlaces cortos y enlaces completos de videos. Sortea entre Sylphyy (`play` o `hdplay`) y Nexus (`data.videoUrl`) según las claves configuradas. Si falla la consulta, descarga o preparación, prueba la otra API una vez. Envía el video como MP4; un fallo al enviarlo por WhatsApp no reinicia la descarga.
 Cada comando está en su propio archivo en `src/commands`. La integración compartida está en `src/youtube.js`.
 Los archivos temporales se eliminan después del envío, incluso si falla. Los errores técnicos se muestran en consola.
 La descarga requiere una clave válida, cuota disponible y que Sylphyy pueda procesar el video.

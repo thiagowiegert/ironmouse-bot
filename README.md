@@ -43,7 +43,7 @@ En cada descarga, el bot mezcla al azar las APIs compatibles que tienen clave co
 | #ytmp3 | Sylphyy y API Nexus |
 | #instagram | Sylphyy y AlyaChan |
 | #ytmp4 | Sylphyy /download/ytdl |
-| #tiktok | Sylphyy |
+| #tiktok | Sylphyy y API Nexus |
 | #x | Sylphyy |
 
 Configura las claves en config.js: sylphyyApiKey, nexusApiKey y alyaApiKey. Las claves se envían exclusivamente a su propio proveedor, nunca al CDN. Cada API solo participa en los comandos para los que tiene un endpoint implementado.
