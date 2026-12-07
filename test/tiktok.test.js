@@ -9,10 +9,53 @@ import { loadCommands } from '../src/command-loader.js';
 
 const link = 'https://vt.tiktok.com/ZSsW8t1Bo/';
 
+test('Alya TikTok autentica por Bearer y selecciona HD, sin marca o con marca en ese orden', async () => {
+  const formats = ['watermark', 'nowatermark', 'nowatermarkhd'].map(type => ({ type, url: `https://cdn.example/${type}.mp4` }));
+  for (let length = 3; length > 0; length--) {
+    const result = await requestTiktok(link, { apiKey: '', nexusApiKey: '', alyaApiKey: 'alya-secret', fetchImpl: async (url, options) => {
+      assert.equal(url.origin + url.pathname, 'https://api.alyachan.dev/api/downloader/tiktok');
+      assert.equal(url.searchParams.get('url'), link);
+      assert.ok(!url.href.includes('secret'));
+      assert.deepEqual(options.headers, { Authorization: 'Bearer alya-secret' });
+      assert.equal(options.redirect, 'error');
+      return { ok: true, json: async () => ({ status: true, data: { title: 'Video', result: [null, { type: 'nowatermarkhd', url: 'file:///private' }, ...formats.slice(0, length)] } }) };
+    } });
+    assert.equal(result.url, formats[length - 1].url);
+  }
+});
+
+test('TikTok prueba las tres APIs sin repetir y Alya falla de forma controlada', async () => {
+  for (const response of [
+    ...[401, 403, 429].map(status => ({ ok: false, status })),
+    { ok: true, json: async () => { throw new Error('invalid'); } },
+    ...[{ status: false }, { status: true, data: { result: [] } }, { status: true, data: { result: [{ type: 'music', url: 'https://cdn.example/audio' }] } }]
+      .map(data => ({ ok: true, json: async () => data }))
+  ]) {
+    const hosts = [];
+    await assert.rejects(requestTiktok(link, { apiKey: 's', nexusApiKey: 'n', alyaApiKey: 'a', random: () => 0.99,
+      fetchImpl: async value => { hosts.push(new URL(value).hostname); return response; }
+    }));
+    assert.deepEqual(hosts, ['sylphyy.xyz', 'panel.apinexus.fun', 'api.alyachan.dev']);
+  }
+  for (const sequence of [[0.99, 0.99], [0, 0.99], [0.99, 0]]) {
+    const choices = [...sequence], hosts = [];
+    await requestTiktok(link, { apiKey: 's', nexusApiKey: 'n', alyaApiKey: 'a', random: () => choices.shift(),
+      fetchImpl: async value => {
+        const host = new URL(value).hostname; hosts.push(host);
+        return { ok: true, json: async () => host === 'api.alyachan.dev'
+          ? { status: true, data: { result: [{ type: 'nowatermarkhd', url: 'https://cdn.example/a.mp4' }] } }
+          : host === 'panel.apinexus.fun' ? { success: true, data: { videoUrl: 'https://cdn.example/a.mp4' } }
+          : { status: true, result: { play: 'https://cdn.example/a.mp4' } } };
+      }, prepare: async () => { if (hosts.length < 3) throw new Error('descarga'); }
+    });
+    assert.equal(new Set(hosts).size, 3);
+  }
+});
+
 test('TikTok sortea Nexus y Sylphyy, aísla claves y cambia tras fallos de preparación', async () => {
   for (const random of [() => 0, () => 0.99]) {
     const hosts = []; let prepared = 0;
-    await requestTiktok(link, { apiKey: 's-key', nexusApiKey: 'n-key', random,
+    await requestTiktok(link, { alyaApiKey: '', apiKey: 's-key', nexusApiKey: 'n-key', random,
       fetchImpl: async (value, options) => {
         const url = new URL(value); hosts.push(url.hostname);
         assert.equal(options.redirect, 'error');
@@ -41,19 +84,19 @@ test('TikTok rechaza errores Nexus y pasa a Sylphyy una sola vez', async () => {
       .map(videoUrl => ({ ok: true, json: async () => ({ success: true, data: { videoUrl } }) }))
   ]) {
     let calls = 0;
-    const result = await requestTiktok(link, { apiKey: 's', nexusApiKey: 'n', random: () => 0, fetchImpl: async () => {
+    const result = await requestTiktok(link, { alyaApiKey: '', apiKey: 's', nexusApiKey: 'n', random: () => 0, fetchImpl: async () => {
       calls++;
       return calls === 1 ? response : { ok: true, json: async () => ({ status: true, result: { play: 'https://cdn.example/a.mp4' } }) };
     } });
     assert.equal(calls, 2); assert.equal(result.url, 'https://cdn.example/a.mp4');
   }
   let calls = 0;
-  await requestTiktok(link, { apiKey: '', nexusApiKey: 'n', fetchImpl: async value => {
+  await requestTiktok(link, { alyaApiKey: '', apiKey: '', nexusApiKey: 'n', fetchImpl: async value => {
     calls++; assert.equal(new URL(value).hostname, 'panel.apinexus.fun');
     return { ok: true, json: async () => ({ success: true, data: { videoUrl: 'https://cdn.example/a.mp4' } }) };
   } });
   assert.equal(calls, 1);
-  await assert.rejects(requestTiktok(link, { apiKey: '', nexusApiKey: '', fetchImpl: async () => assert.fail() }), /Configura/);
+  await assert.rejects(requestTiktok(link, { alyaApiKey: '', apiKey: '', nexusApiKey: '', fetchImpl: async () => assert.fail() }), /Configura/);
 });
 
 test('TikTok acepta enlaces cortos y de videos y rechaza otros destinos', () => {
@@ -63,7 +106,7 @@ test('TikTok acepta enlaces cortos y de videos y rechaza otros destinos', () => 
 
 test('TikTok consulta el endpoint y usa play o hdplay, sin exponer la clave', async () => {
   for (const field of ['play', 'hdplay']) {
-    const result = await requestTiktok(link, { apiKey: 'secret', nexusApiKey: '', fetchImpl: async (url, options) => {
+    const result = await requestTiktok(link, { alyaApiKey: '', apiKey: 'secret', nexusApiKey: '', fetchImpl: async (url, options) => {
       assert.equal(url.origin + url.pathname, 'https://sylphyy.xyz/download/tiktok');
       assert.equal(url.searchParams.get('url'), link);
       assert.ok(!url.href.includes('secret'));
@@ -77,7 +120,7 @@ test('TikTok consulta el endpoint y usa play o hdplay, sin exponer la clave', as
     { ok: true, json: async () => { throw new Error('invalid'); } },
     { ok: true, json: async () => ({ status: false }) },
     { ok: true, json: async () => ({ status: true, result: { music: 'audio' } }) }
-  ]) await assert.rejects(requestTiktok(link, {
+  ]) await assert.rejects(requestTiktok(link, { alyaApiKey: '',
     fetchImpl: async () => response,
     prepare: async () => { throw new Error('Preparación fallida'); }
   }));

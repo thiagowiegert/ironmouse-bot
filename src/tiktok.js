@@ -22,18 +22,46 @@ export function tiktokUrl(value) {
   return url.href;
 }
 
-export async function requestTiktok(value, { apiKey = config.sylphyyApiKey, nexusApiKey = config.nexusApiKey, fetchImpl = fetch, prepare = async () => {}, random = Math.random } = {}) {
+export async function requestTiktok(value, { apiKey = config.sylphyyApiKey, nexusApiKey = config.nexusApiKey, alyaApiKey = config.alyaApiKey, fetchImpl = fetch, prepare = async () => {}, random = Math.random } = {}) {
   const source = tiktokUrl(value);
   const providers = [];
   if (apiKey?.trim()) providers.push('sylphyy');
   if (nexusApiKey?.trim()) providers.push('nexus');
+  if (alyaApiKey?.trim()) providers.push('alya');
   return tryApis(providers, async provider => {
-    const result = provider === 'nexus'
+    const result = provider === 'alya'
+      ? await requestAlya(source, { apiKey: alyaApiKey, fetchImpl })
+      : provider === 'nexus'
       ? await requestNexus(source, { apiKey: nexusApiKey, fetchImpl })
       : await requestSylphyy(source, { apiKey, fetchImpl });
     await prepare(result);
     return result;
   }, random);
+}
+
+async function requestAlya(source, { apiKey, fetchImpl }) {
+  const endpoint = new URL('https://api.alyachan.dev/api/downloader/tiktok');
+  endpoint.searchParams.set('url', source);
+  const response = await fetchImpl(endpoint, {
+    headers: { Authorization: `Bearer ${apiKey}` }, redirect: 'error',
+    signal: AbortSignal.timeout(config.downloads.timeoutMs)
+  });
+  if (!response.ok) throw new Error(`AlyaChan respondió HTTP ${response.status}. No se pudo obtener el video de TikTok.`);
+  let data;
+  try { data = await response.json(); } catch { throw new Error('AlyaChan no devolvió JSON válido.'); }
+  const formats = Array.isArray(data?.data?.result) ? data.data.result : [];
+  let selected;
+  for (const type of ['nowatermarkhd', 'nowatermark', 'watermark']) {
+    selected = formats.find(item => {
+      try {
+        const url = new URL(item?.url);
+        return item?.type === type && typeof item.url === 'string' && url.protocol === 'https:' && !url.username && !url.password && !url.port;
+      } catch { return false; }
+    });
+    if (selected) break;
+  }
+  if (data?.status !== true || !selected) throw new Error('AlyaChan no devolvió un video descargable de TikTok.');
+  return { url: selected.url, title: String(data.data.title || 'TikTok').replace(/[\x00-\x1f<>:"/\\|?*]/g, '').slice(0, 100) || 'TikTok' };
 }
 
 async function requestNexus(source, { apiKey, fetchImpl }) {
