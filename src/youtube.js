@@ -22,9 +22,9 @@ export function youtubeUrl(value) {
   return `https://www.youtube.com/watch?v=${id}`;
 }
 
-export async function requestDownload(url, mode, { apiKey = config.sylphyyApiKey, fetchImpl = fetch, backup = false } = {}) {
+export async function requestDownload(url, mode, { apiKey = config.sylphyyApiKey, nexusApiKey = config.nexusApiKey, fetchImpl = fetch, backup = false } = {}) {
   if (!['audio', 'video'].includes(mode)) throw new Error('Modo de descarga inválido.');
-  if (backup && mode !== 'video') throw new Error('El respaldo ytmp4 solo admite video.');
+  if (backup && mode === 'audio') return requestNexusAudio(url, { apiKey: nexusApiKey, fetchImpl });
   if (!apiKey.trim()) throw new Error('Falta sylphyyApiKey en config.js.');
   const endpoint = new URL(backup ? 'https://sylphyy.xyz/download/v2/ytmp4' : 'https://sylphyy.xyz/download/ytdl');
   endpoint.searchParams.set('url', youtubeUrl(url));
@@ -41,6 +41,26 @@ export async function requestDownload(url, mode, { apiKey = config.sylphyyApiKey
   try { data = await response.json(); } catch { throw new Error('Sylphyy no devolvió JSON válido.'); }
   if (data?.status !== true || typeof data.result?.dl_url !== 'string' || !data.result.dl_url.trim()) throw new Error('Sylphyy no devolvió un enlace de descarga.');
   return { url: data.result.dl_url, title: String(data.result.title || 'YouTube').replace(/[\x00-\x1f<>:"/\\|?*]/g, '').slice(0, 100) || 'YouTube' };
+}
+
+export async function requestNexusAudio(value, { apiKey = config.nexusApiKey, fetchImpl = fetch } = {}) {
+  const source = youtubeUrl(value);
+  if (!apiKey?.trim()) throw new Error('Falta nexusApiKey en config.js para usar el respaldo de audio.');
+  const response = await fetchImpl('https://panel.apinexus.fun/api/youtube/mp3', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey },
+    body: JSON.stringify({ url: source }), redirect: 'error',
+    signal: AbortSignal.timeout(config.downloads.timeoutMs)
+  });
+  if (!response.ok) throw new Error(`API Nexus respondió HTTP ${response.status}.`);
+  let data;
+  try { data = await response.json(); } catch { throw new Error('API Nexus no devolvió JSON válido.'); }
+  if (data?.success !== true || typeof data.data?.audio !== 'string') throw new Error('API Nexus no devolvió un audio descargable.');
+  let url;
+  try { url = new URL(data.data.audio); } catch { throw new Error('API Nexus devolvió un enlace inválido.'); }
+  // El CDN también sirve por HTTPS aunque la API devuelva enlaces HTTP.
+  if (url.protocol === 'http:' && url.hostname === 'api.apinexus.fun') url.protocol = 'https:';
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) throw new Error('API Nexus devolvió un destino no permitido.');
+  return { url: url.href, title: String(data.data.titulo || 'YouTube').replace(/[\x00-\x1f<>:"/\\|?*]/g, '').slice(0, 100) || 'YouTube' };
 }
 
 // Solo se permiten destinos públicos HTTPS, incluidos los de las redirecciones.
@@ -89,12 +109,13 @@ export async function executeYoutube(ctx, mode) {
   const deps = { requestDownload, downloadFile, runFFmpeg, withTempJob, ...ctx.services?.youtube };
   await deps.withTempJob('download', async directory => {
     let result, output;
-    for (const backup of mode === 'video' ? [false, true] : [false]) {
+    const backups = mode === 'video' || config.nexusApiKey?.trim() ? [false, true] : [false];
+    for (const backup of backups) {
     try {
-    ctx.setStage(backup ? 'consulta a Sylphyy v2 (respaldo)' : 'consulta a Sylphyy');
+    ctx.setStage(backup ? (mode === 'audio' ? 'consulta a API Nexus (respaldo)' : 'consulta a Sylphyy v2 (respaldo)') : 'consulta a Sylphyy');
     result = await deps.requestDownload(url, mode, { backup });
     const input = join(directory, backup ? 'original-v2' : 'original');
-    output = join(directory, mode === 'audio' ? 'audio.mp3' : backup ? 'video-v2.mp4' : 'video.mp4');
+    output = join(directory, mode === 'audio' ? (backup ? 'audio-nexus.mp3' : 'audio.mp3') : backup ? 'video-v2.mp4' : 'video.mp4');
     ctx.setStage('descarga de YouTube');
     await deps.downloadFile(result.url, input);
     ctx.setStage('conversión de YouTube');
@@ -112,7 +133,7 @@ export async function executeYoutube(ctx, mode) {
     if ((await stat(output)).size > config.downloads.maxMB * 1024 * 1024) throw new Error('El archivo convertido supera downloads.maxMB.');
     break;
     } catch (error) {
-      if (mode !== 'video' || backup) throw error;
+      if (backup === backups.at(-1)) throw error;
     }
     }
     ctx.setStage('envío de YouTube');
