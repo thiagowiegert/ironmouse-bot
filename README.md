@@ -7,7 +7,7 @@ Bot de WhatsApp exclusivo para Windows.
 1. Instala Node.js 24 o posterior con npm desde https://nodejs.org/. Es el motor interno del bot.
 2. Descarga el repositorio y extrae la carpeta.
 3. Abre **INSTALAR.cmd** para instalar las dependencias.
-4. Edita **config.js** para configurar el bot (cada api necesita una api-key, tienes que crearte una cuenta en cada una de ellas para poder usar sin errores el bot)
+4. Edita **config.js** para configurar el bot (cada api necesita una api-key, tienes que crearte una cuenta en cada una de ellas para poder usar sin errores el bot).
 5. Abre **INICIAR.cmd**.
 
 ## Archivos disponibles
