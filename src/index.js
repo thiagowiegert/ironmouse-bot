@@ -1,5 +1,5 @@
 import config from '../config.js';
-import { reconnectPlan } from './reconnect.js';
+import { reconnectPlan, isTransientAckError } from './reconnect.js';
 import { startCleanup } from './cleanup.js';
 import { bundledVersion, versionAfter405 } from './wa-version.js';
 import { connectionHint } from './connection-help.js';
@@ -105,6 +105,7 @@ async function connect() {
         closed = true;
         const error = update.lastDisconnect?.error;
         const disconnectCode = error?.output?.statusCode;
+        const ackStreamError = isTransientAckError(error);
         if (disconnectCode === 405) {
           rejectedVersions.add(protocolVersion.join('.'));
           console.log('WhatsApp rechazó el protocolo. Consultando una revisión actualizada…');
@@ -117,11 +118,13 @@ async function connect() {
           const hint = connectionHint(error);
           if (hint) console.log(hint);
         }
-        if ([DisconnectReason.loggedOut, DisconnectReason.connectionReplaced, DisconnectReason.badSession, DisconnectReason.forbidden].includes(disconnectCode)) {
+        if (!ackStreamError && [DisconnectReason.loggedOut, DisconnectReason.connectionReplaced, DisconnectReason.badSession, DisconnectReason.forbidden].includes(disconnectCode)) {
           status('Sesión cerrada o reemplazada. Revisa los dispositivos vinculados. Para volver a vincular, renombra auth con el bot detenido.');
           await stop(); return;
         }
-        const plan = reconnectPlan(disconnectCode, ++failures, hasSession(state.creds));
+        const plan = ackStreamError
+          ? reconnectPlan(408, ++failures, hasSession(state.creds))
+          : reconnectPlan(disconnectCode, ++failures, hasSession(state.creds));
         if (!plan.retry) { console.error('No se pudo conectar después de 3 reintentos. Ejecuta DIAGNOSTICAR.cmd y revisa el error mostrado.'); await stop(); return; }
         const delay = plan.delay;
         status(`Reconectando en ${delay / 1000}s...`);

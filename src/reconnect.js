@@ -1,3 +1,7 @@
+export function isTransientAckError(error) {
+  return error?.output?.statusCode === 500 && /Stream Errored \(ack\)/i.test(error?.message || '');
+}
+
 // Una sesión vinculada debe sobrevivir a cortes temporales de red.
 export function reconnectPlan(code, attempt, linked, limit = 3) {
   if ([401, 440, 500, 403].includes(code)) return { retry: false };

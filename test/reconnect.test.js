@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reconnectPlan } from '../src/reconnect.js';
+import { reconnectPlan, isTransientAckError } from '../src/reconnect.js';
+
+test('Stream Errored ack se considera corte temporal aunque llegue como 500', () => {
+  assert.equal(isTransientAckError({ message: 'Stream Errored (ack)', output: { statusCode: 500 } }), true);
+  assert.equal(isTransientAckError({ message: 'Stream Errored (ack)', output: { statusCode: 401 } }), false);
+  assert.equal(isTransientAckError({ message: 'otro error', output: { statusCode: 500 } }), false);
+});
 test('sesiones vinculadas siguen intentando tras cortes temporales con espera limitada', () => {
   for (const code of [428, 408, 503]) {
     assert.equal(reconnectPlan(code, 10, true).retry, true);
