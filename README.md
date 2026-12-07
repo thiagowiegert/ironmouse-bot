@@ -34,14 +34,14 @@ Comandos de WhatsApp: `#menu`, `#ping`, `#s`, `#saud`, `#ytmp3`, `#ytmp4`, `#tik
 
 Consulta [configuración](CONFIGURAR.md) y [documentación](LEEME.md).
 
-## APIs alternativas de TikTok
+## API de TikTok
 
-`#tiktok` elige al azar entre Sylphyy y Gohan en cada solicitud. Si la consulta, la descarga o la preparación del video falla, prueba la otra API una vez. Solo envía un video; un fallo al enviarlo por WhatsApp no repite la descarga.
+`#tiktok` utiliza únicamente Sylphyy con la clave `sylphyyApiKey`.
 
-La clave `sylphyyApiKey` se envía únicamente a Sylphyy. Gohan utiliza su opción documentada `download=true`, sin esa clave. Se conservan los límites de tamaño y tiempo configurados. Los demás comandos mantienen sus proveedores actuales.
+## Respaldo de YouTube MP3
 
-La disponibilidad depende de cada servicio: durante la integración Gohan devolvió un error 403 del proveedor de TikTok, por lo que no se pudo verificar una descarga real exitosa desde Gohan.
+`#ytmp3` intenta primero Sylphyy y, si falla la consulta, la descarga o la conversión, prueba API Nexus una vez. Configura `nexusApiKey` en tu `config.js` local para habilitarlo. La clave se envía únicamente al endpoint HTTPS de Nexus por header; nunca al CDN. Los enlaces HTTP de `api.apinexus.fun` se convierten a HTTPS. Se mantienen los límites de tamaño, tiempo y destinos públicos. No se repite la descarga si falla el envío por WhatsApp.
 
 ## Respaldo de YouTube MP4
 
-`#ytmp4` intenta primero `/download/ytdl`. Si falla la consulta, la descarga o la preparación del video, prueba una vez `/download/v2/ytmp4` de Sylphyy. Ambos usan la misma clave configurada, enviada en el header. El respaldo usa la calidad que entregue ese endpoint; no se le envía el parámetro de calidad del endpoint principal. `#ytmp3` no cambia. Un error al enviar el video por WhatsApp no provoca otra descarga.
+`#ytmp4` intenta primero `/download/ytdl`. Si falla la consulta, la descarga o la preparación del video, prueba una vez `/download/v2/ytmp4` de Sylphyy. Ambos usan la misma clave configurada, enviada en el header. El respaldo usa la calidad que entregue ese endpoint; no se le envía el parámetro de calidad del endpoint principal. Un error al enviar el video por WhatsApp no provoca otra descarga.
