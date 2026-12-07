@@ -9,8 +9,56 @@ import { loadCommands } from '../src/command-loader.js';
 
 const link = 'https://x.com/Jopismo2/status/2112579127983448309/video/1?a=test&s=19';
 
+test('Nexus X usa POST, su propia clave y prioriza HD sobre SD', async () => {
+  for (const hd of ['https://video.twimg.com/hd.mp4', null, 'file:///private']) {
+    const result = await requestX(link, { apiKey: '', nexusApiKey: 'n-secret', fetchImpl: async (url, options) => {
+      assert.equal(url, 'https://panel.apinexus.fun/api/twitter/descargar');
+      assert.equal(options.method, 'POST');
+      assert.equal(options.redirect, 'error');
+      assert.deepEqual(options.headers, { 'Content-Type': 'application/json', 'x-api-key': 'n-secret' });
+      assert.deepEqual(JSON.parse(options.body), { url: link });
+      return { ok: true, json: async () => ({ success: true, data: { titulo: 'Video', hd, sd: 'https://video.twimg.com/sd.mp4' } }) };
+    } });
+    assert.equal(result.url, hd?.startsWith('https:') ? hd : 'https://video.twimg.com/sd.mp4');
+  }
+});
+
+test('X sortea APIs y cambia una vez ante fallo de descarga o preparación', async () => {
+  for (const random of [() => 0, () => 0.99]) {
+    const hosts = []; let prepares = 0;
+    await requestX(link, { apiKey: 's', nexusApiKey: 'n', random, fetchImpl: async (value, options) => {
+      const url = new URL(value); hosts.push(url.hostname);
+      const nexus = url.hostname === 'panel.apinexus.fun';
+      assert.equal(nexus ? options.headers['x-api-key'] : options.headers['X-API-Key'], nexus ? 'n' : 's');
+      return { ok: true, json: async () => nexus
+        ? { success: true, data: { hd: 'https://cdn.example/a.mp4' } }
+        : { status: true, result: { formats: [{ ext: 'mp4', url: 'https://cdn.example/a.mp4' }] } } };
+    }, prepare: async () => { if (++prepares === 1) throw new Error('archivo inválido'); } });
+    assert.deepEqual(hosts, random() === 0 ? ['panel.apinexus.fun', 'sylphyy.xyz'] : ['sylphyy.xyz', 'panel.apinexus.fun']);
+    assert.equal(prepares, 2);
+  }
+});
+
+test('X conserva aviso sin video tras agotar APIs y rechaza fallos de Nexus', async () => {
+  for (const response of [
+    { ok: false, status: 429 },
+    { ok: true, json: async () => { throw new Error('invalid'); } },
+    ...[{ success: false }, { success: true, data: {} }, { success: true, data: { hd: 'file:///private', sd: 'http://cdn.example/a' } }]
+      .map(data => ({ ok: true, json: async () => data }))
+  ]) {
+    for (const random of [() => 0, () => 0.99]) {
+      let count = 0;
+      await assert.rejects(requestX(link, { apiKey: 's', nexusApiKey: 'n', random, fetchImpl: async value => {
+        count++;
+        return new URL(value).hostname === 'panel.apinexus.fun' ? response : { ok: true, json: async () => ({ status: true, result: { status: 'error', shellResp: 'No video could be found in this tweet' } }) };
+      } }), { code: 'X_VIDEO_NOT_FOUND' });
+      assert.equal(count, 2);
+    }
+  }
+});
+
 test('X acepta formatos sin status redundante y distingue fallos de esquema y del proveedor', async () => {
-  const request = data => requestX(link, { fetchImpl: async () => ({ ok: true, json: async () => data }) });
+  const request = data => requestX(link, { nexusApiKey: '', fetchImpl: async () => ({ ok: true, json: async () => data }) });
   const formats = [{ ext: 'mp4', url: 'https://video.twimg.com/video.mp4' }];
   assert.equal((await request({ status: true, result: { formats } })).url, formats[0].url);
   await assert.rejects(request({ status: false, result: { formats } }), /fallo en la consulta/);
@@ -32,7 +80,7 @@ test('X selecciona el MP4 de mayor resolución aunque el resultado indique m3u8'
     { ext: 'mp4', url: 'file:///private', width: 8000, height: 8000 },
     { ext: 'mp4', url: 'https://video.twimg.com/270.mp4', width: 480, height: 270 }
   ];
-  const result = await requestX(link, { apiKey: 'secret', fetchImpl: async (url, options) => {
+  const result = await requestX(link, { nexusApiKey: '', apiKey: 'secret', fetchImpl: async (url, options) => {
     assert.equal(url.origin + url.pathname, 'https://sylphyy.xyz/download/x');
     assert.equal(url.searchParams.get('url'), link);
     assert.ok(!url.href.includes('secret'));
@@ -47,7 +95,7 @@ test('X selecciona el MP4 de mayor resolución aunque el resultado indique m3u8'
       { status: true, result: { status: 'success', formats: [] } },
       { status: true, result: { status: 'success', formats: [formats[1]] } }]
       .map(data => ({ ok: true, json: async () => data }))
-  ]) await assert.rejects(requestX(link, { fetchImpl: async () => response }));
+  ]) await assert.rejects(requestX(link, { nexusApiKey: '', fetchImpl: async () => response }));
 });
 
 test('X está cargado, aparece en el menú y valida entradas antes de consultar', async () => {
@@ -70,7 +118,7 @@ test('X envía MP4 y limpia temporales también ante errores de envío o descarg
       let input, sentPath;
       const ctx = {
         args: [link], jid: 'test', reply: async () => {}, setStage: () => {}, quoteCopy: () => ({ key: { id: 'quoted' } }),
-        services: { x: { requestX: async () => ({ url: 'mock', title: 'Video' }), downloadFile: async (_, target) => {
+        services: { x: { requestX: async (_, { prepare }) => { const result = { url: 'mock', title: 'Video' }; await prepare(result); return result; }, downloadFile: async (_, target) => {
           input = target;
           await copyFile(fixture, target);
           if (failure === 'descarga') throw new Error('descarga simulada');

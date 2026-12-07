@@ -16,7 +16,7 @@ function setup(overrides = {}) {
 test('X avisa si no se encontró video, sin exponer la respuesta ni marcar éxito', async () => {
   for (const missing of [true, false]) {
     const { calls, handle } = setup({ x: {
-      requestX: value => requestX(value, { fetchImpl: async () => ({ ok: true, json: async () => ({
+      requestX: value => requestX(value, { nexusApiKey: '', fetchImpl: async () => ({ ok: true, json: async () => ({
         status: true, result: { status: 'error', response: null,
           shellResp: missing ? 'ERROR: [twitter] 123: No video could be found in this tweet' : 'Other failure',
           execStr: 'PRIVATE_EXTERNAL_COMMAND'
