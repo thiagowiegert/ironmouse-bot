@@ -41,3 +41,7 @@ Consulta [configuración](CONFIGURAR.md) y [documentación](LEEME.md).
 La clave `sylphyyApiKey` se envía únicamente a Sylphyy. Gohan utiliza su opción documentada `download=true`, sin esa clave. Se conservan los límites de tamaño y tiempo configurados. Los demás comandos mantienen sus proveedores actuales.
 
 La disponibilidad depende de cada servicio: durante la integración Gohan devolvió un error 403 del proveedor de TikTok, por lo que no se pudo verificar una descarga real exitosa desde Gohan.
+
+## Respaldo de YouTube MP4
+
+`#ytmp4` intenta primero `/download/ytdl`. Si falla la consulta, la descarga o la preparación del video, prueba una vez `/download/v2/ytmp4` de Sylphyy. Ambos usan la misma clave configurada, enviada en el header. El respaldo usa la calidad que entregue ese endpoint; no se le envía el parámetro de calidad del endpoint principal. `#ytmp3` no cambia. Un error al enviar el video por WhatsApp no provoca otra descarga.
