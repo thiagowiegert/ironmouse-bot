@@ -1,6 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { youtubeUrl, requestDownload } from '../src/youtube.js';
+import { youtubeUrl, requestDownload, requestNexusAudio } from '../src/youtube.js';
+import config from '../config.js';
+
+test('Nexus recibe solo su clave por POST y normaliza el CDN a HTTPS', async () => {
+  const result = await requestDownload('https://youtu.be/ZBxBZaTd0wI', 'audio', {
+    backup: true, apiKey: 'sylphyy-secret', nexusApiKey: 'nexus-secret', fetchImpl: async (url, options) => {
+      assert.equal(url, 'https://panel.apinexus.fun/api/youtube/mp3');
+      assert.equal(options.method, 'POST');
+      assert.equal(options.headers['x-api-key'], 'nexus-secret');
+      assert.ok(!JSON.stringify(options).includes('sylphyy-secret'));
+      assert.deepEqual(JSON.parse(options.body), { url: 'https://www.youtube.com/watch?v=ZBxBZaTd0wI' });
+      return { ok: true, json: async () => ({ success: true, data: { audio: 'http://api.apinexus.fun/cdn/test.mp3', titulo: 'Audio' } }) };
+    }
+  });
+  assert.equal(result.url, 'https://api.apinexus.fun/cdn/test.mp3');
+  assert.equal(result.title, 'Audio');
+  for (const audio of ['http://other.test/a.mp3', 'file:///audio', 'https://user:pass@example.com/a']) {
+    await assert.rejects(requestNexusAudio('https://youtu.be/ZBxBZaTd0wI', { apiKey: 'key', fetchImpl: async () => ({ ok: true, json: async () => ({ success: true, data: { audio } }) }) }));
+  }
+  await assert.rejects(requestNexusAudio('https://youtu.be/ZBxBZaTd0wI', { apiKey: '' }), /nexusApiKey/);
+});
 
 test('YouTube valida enlaces y elimina parámetros ajenos', () => {
   assert.equal(youtubeUrl('https://youtu.be/LJhG4yob_Rk?si=abc'), 'https://www.youtube.com/watch?v=LJhG4yob_Rk');
@@ -75,6 +95,32 @@ test('ytmp4 usa respaldo ante fallos de consulta, descarga o conversión, sin du
     assert.equal(sends, failure === 'ambos' ? 0 : 1);
     if (output) await assert.rejects(access(output), { code: 'ENOENT' });
   }
+});
+
+test('ytmp3 activa Nexus con clave y no repite el envío', async () => {
+  const previous = config.nexusApiKey;
+  try {
+    for (const key of ['', 'test-key']) {
+      config.nexusApiKey = key;
+      const attempts = []; let sends = 0;
+      const ctx = {
+        args: ['https://youtu.be/ZBxBZaTd0wI'], command: 'ytmp3', jid: 'test',
+        reply: async () => {}, setStage: () => {}, quoteCopy: () => ({}),
+        services: { youtube: {
+          requestDownload: async (_, mode, { backup }) => {
+            assert.equal(mode, 'audio'); attempts.push(backup);
+            if (!backup) throw new Error('Sylphyy no disponible');
+            return { url: 'mock', title: 'Audio' };
+          },
+          downloadFile: async (_, target) => writeFile(target, 'audio'),
+          runFFmpeg: async args => writeFile(args.at(-1), 'mp3')
+        } }, socket: { sendMessage: async (_, body) => { sends++; assert.equal(body.mimetype, 'audio/mpeg'); throw new Error('envío'); } }
+      };
+      await assert.rejects(executeYoutube(ctx, 'audio'), key ? /envío/ : /Sylphyy/);
+      assert.deepEqual(attempts, key ? [false, true] : [false]);
+      assert.equal(sends, key ? 1 : 0);
+    }
+  } finally { config.nexusApiKey = previous; }
 });
 
 test('ytmp3 y ytmp4 convierten y limpian archivos incluso si falla el envío', async () => {
