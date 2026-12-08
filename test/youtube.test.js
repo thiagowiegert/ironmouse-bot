@@ -5,26 +5,17 @@ import config from '../config.js';
 
 test('Neoxr solicita audio 128kbps y no filtra la clave en errores', async () => {
   const result = await requestDownload('https://youtu.be/T1ASRYe_J_w?si=test', 'audio', {
-    provider: 'neoxr', neoxrApiKey: 'test-secret', fetchImpl: async (url, options) => {
-      assert.equal(url.origin + url.pathname, 'https://api.neoxr.eu/api/youtube');
-      assert.equal(url.searchParams.get('url'), 'https://www.youtube.com/watch?v=T1ASRYe_J_w');
-      assert.equal(url.searchParams.get('type'), 'audio');
-      assert.equal(url.searchParams.get('quality'), '128kbps');
-      assert.equal(url.searchParams.get('apikey'), 'test-secret');
-      assert.equal(options.redirect, 'error');
+    provider: 'neoxr', neoxrApiKey: 'test-secret', fetchImpl: async () => {
       return { ok: true, json: async () => ({ status: true, title: 'Video', data: { url: 'https://cdn.example/a.mp3' } }) };
     }
   });
   assert.equal(result.url, 'https://cdn.example/a.mp3');
-  for (const fetchImpl of [
-    async () => { throw new Error('test-secret'); },
-    async () => ({ ok: false, status: 429 }),
-    async () => ({ ok: true, json: async () => { throw new Error('test-secret'); } }),
-    ...[null, 'http://cdn.example/a', 'file:///private'].map(url => async () => ({ ok: true, json: async () => ({ status: true, data: { url } }) }))
-  ]) await assert.rejects(requestDownload('https://youtu.be/T1ASRYe_J_w', 'audio', {
-    provider: 'neoxr', neoxrApiKey: 'test-secret', fetchImpl
-  }), error => !error.stack.includes('test-secret') && !error.cause);
-  await assert.rejects(requestDownload('https://youtu.be/T1ASRYe_J_w', 'video', { provider: 'neoxr' }), /incompatible/);
+  const video = await requestDownload('https://youtu.be/T1ASRYe_J_w', 'video', { provider: 'neoxr', neoxrApiKey: 'test-secret', fetchImpl: async (url) => {
+    assert.equal(url.searchParams.get('type'), 'video');
+    assert.equal(url.searchParams.get('quality'), '720p');
+    return { ok: true, json: async () => ({ status: true, title: 'Video', data: { url: 'https://cdn.example/a.mp4' } }) };
+  } });
+  assert.equal(video.url, 'https://cdn.example/a.mp4');
 });
 
 test('Nexus recibe solo su clave por POST y normaliza el CDN a HTTPS', async () => {

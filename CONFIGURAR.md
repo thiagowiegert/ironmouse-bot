@@ -23,4 +23,4 @@ La configuración es compartida por el bot principal y sus sub-bots.
 
 X (Twitter): usa #x seguido de un enlace de publicación de x.com o twitter.com. Sortea entre Sylphyy (MP4 de mayor resolución) y Nexus (HD, o SD si no hay HD válido). Si falla la consulta, descarga o preparación, prueba la otra API. Usa sylphyyApiKey y nexusApiKey de config.js, los límites downloads.maxMB y downloads.timeoutMs, y elimina los temporales al terminar. Reinicia el bot para cargar el comando y su entrada en #menu.
 
-Neoxr: configura neoxrApiKey para incluirlo en el sorteo de #ytmp3. Se consulta /api/youtube con type=audio y quality=128kbps. Su clave viaja en apikey por HTTPS solo a api.neoxr.eu. Déjala vacía para desactivarlo.
+Neoxr: configura neoxrApiKey para incluirlo en el sorteo de #ytmp3 y #ytmp4. Se consulta /api/youtube con type=audio y quality=128kbps para MP3, o type=video y la calidad configurada para MP4. Su clave viaja en apikey por HTTPS solo a api.neoxr.eu. Déjala vacía para desactivarlo.
