@@ -42,7 +42,7 @@ En cada descarga, el bot mezcla al azar las APIs compatibles que tienen clave co
 |---|---|
 | #ytmp3 | Sylphyy, API Nexus y Neoxr |
 | #instagram | Sylphyy |
-| #ytmp4 | Sylphyy /download/ytdl y Neoxr |
+| #ytmp4 | Sylphyy y Neoxr |
 | #tiktok | Sylphyy y API Nexus |
 | #x | Sylphyy y API Nexus |
 
