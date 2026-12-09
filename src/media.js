@@ -30,7 +30,9 @@ export async function soundMedia(visual) {
     const sound = join(dir, 'audio.ogg');
     let converted;
     try {
-      converted = await runFFmpeg(['-i', input, '-t', '10', '-vn', '-map', '0:a:0', '-ac', '1', '-ar', '48000', '-c:a', 'libopus', '-b:a', '48k', '-progress', 'pipe:1', sound]);
+      // Audio mono Opus de 64 kbps: conserva voces y música con más detalle sin
+      // romper el contenedor de sticker con sonido de WhatsApp.
+      converted = await runFFmpeg(['-i', input, '-t', '10', '-vn', '-map', '0:a:0', '-ac', '1', '-ar', '48000', '-c:a', 'libopus', '-application', 'audio', '-b:a', '64k', '-vbr', 'on', '-compression_level', '10', '-progress', 'pipe:1', sound]);
     } catch (error) {
       if (/matches no streams|does not contain any stream/i.test(error.stderr || '')) error.code = 'NO_AUDIO';
       throw error;
@@ -40,7 +42,8 @@ export async function soundMedia(visual) {
     const output = join(dir, 'sticker.webp');
     let sticker;
     // Preserve 15 FPS and duration; reduce spatial detail before sacrificing motion.
-    const profiles = [[512, 15, 50], [384, 15, 35], [256, 15, 25], [192, 15, 15], [128, 15, 10], [96, 15, 5], [64, 15, 3]];
+    // Prioriza resolución, FPS y calidad; solo baja el perfil si supera 500 KB.
+    const profiles = [[512, 20, 75], [512, 15, 65], [384, 15, 50], [256, 15, 35], [192, 15, 25], [128, 15, 15], [96, 15, 8], [64, 15, 5]];
     for (const [size, fps, quality] of profiles) {
       const filter = `fps=${fps},scale=${size}:${size},scale=512:512:flags=bilinear,setsar=1`;
       await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-c:v', 'libwebp_anim', '-quality', String(quality), '-loop', '0', output]);
@@ -57,11 +60,3 @@ export async function soundMedia(visual) {
     return { sticker, audio: await readFile(sound), durationMs };
   });
 }
-
-
-
-
-
-
-
-
