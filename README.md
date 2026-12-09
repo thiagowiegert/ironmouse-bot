@@ -1,51 +1,57 @@
-# Ironmouse-Bot para Windows
+# Ironmouse-Bot
 
-Bot de WhatsApp exclusivo para Windows. Se maneja con archivos CMD y doble clic.
+Bot de WhatsApp para Windows con stickers y descargas de YouTube, TikTok, Instagram y X.
 
-## Preparar una copia nueva
+## Instalar
 
-1. Instala Node.js 24 o posterior con npm desde https://nodejs.org/. Es el motor interno del bot.
-2. Descarga el repositorio y extrae la carpeta.
-3. Abre **INSTALAR.cmd** para instalar las dependencias. El repositorio ya incluye **config.js** con las credenciales vacías.
-4. Edita **config.js** para configurar el bot y tu clave de Sylphyy.
-5. Abre **INICIAR.cmd**.
+1. Instala [Node.js 24 o superior](https://nodejs.org/).
+2. Descarga este repositorio con **Code → Download ZIP** y extrae la carpeta.
+3. Abre `INSTALAR.cmd`.
+4. Edita `config.js` y coloca tus claves.
+5. Abre `INICIAR.cmd` y vincula WhatsApp con QR o código.
 
-No necesitas escribir comandos en una consola. Si esta copia ya tiene configuración y dependencias, puedes abrir INICIAR.cmd directamente.
+Después de la primera instalación, solo necesitas abrir `INICIAR.cmd`.
 
-## Archivos disponibles
+## Configuración
 
-| Archivo | Acción |
+Edita `config.js`:
+
+```js
+ownerNumber: '595XXXXXXXXX',
+sylphyyApiKey: 'TU_CLAVE',
+nexusApiKey: 'TU_CLAVE',
+neoxrApiKey: 'TU_CLAVE'
+```
+
+Puedes dejar una API vacía. El bot usará las que tengan clave y cambiará automáticamente si una falla.
+
+## Comandos
+
+| Comando | Función |
 |---|---|
-| INSTALAR.cmd | Preparar dependencias y configuración inicial |
-| INICIAR.cmd | Iniciar y elegir QR o código |
-| INICIAR-QR.cmd | Iniciar con QR |
-| INICIAR-CODIGO.cmd | Iniciar con código |
-| NUEVA-VINCULACION.cmd | Crear otra vinculación conservando la anterior |
-| COMPROBAR.cmd | Comprobar dependencias |
-| DIAGNOSTICAR.cmd | Diagnosticar conexión |
-| PROBAR.cmd | Ejecutar pruebas |
-| LIMPIAR.cmd | Limpiar temporales |
+| `#menu` | Ver el menú |
+| `#ping` | Comprobar conexión |
+| `#s` | Sticker desde una imagen |
+| `#saud` | Sticker con audio desde un video |
+| `#ytmp3 enlace` | Audio de YouTube |
+| `#ytmp4 enlace` | Video de YouTube |
+| `#tiktok enlace` | Video de TikTok |
+| `#instagram enlace` | Fotos y videos de Instagram |
+| `#x enlace` | Video de X/Twitter |
+| `#code número` | Vincular un subbot por código |
+| `#qr` | Vincular un subbot por QR |
 
-Los CMD de inicio usan runtime/node.exe si está disponible o Node instalado en Windows. El repositorio incluye config.js con claves y número vacíos. No incluye ejecutables, dependencias instaladas, API keys, números personales ni sesiones. Conserva tus credenciales y las carpetas de sesión únicamente en tu equipo; no publiques tu config.js una vez completado.
+## Archivos de inicio
 
-El arranque rechaza otros sistemas operativos. No incluye archivos de inicio SH ni un iniciador universal.
+- `INICIAR.cmd`: inicio normal.
+- `INICIAR-QR.cmd`: iniciar con QR.
+- `INICIAR-CODIGO.cmd`: iniciar con código.
+- `NUEVA-VINCULACION.cmd`: vincular otra cuenta.
 
-Comandos de WhatsApp: `#menu`, `#ping`, `#s`, `#saud`, `#ytmp3`, `#ytmp4`, `#tiktok`, `#instagram`, `#x`. Incluye la función de subbots, sin sesiones vinculadas.
+Si el bot se desconecta, vuelve a abrir `INICIAR.cmd`. La sesión guardada se conserva.
 
-Consulta [configuración](CONFIGURAR.md) y [documentación](LEEME.md).
+## Importante
 
-## Selección de APIs
+Este proyecto está preparado para **Windows** y se inicia con archivos `.cmd`. No subas tu `config.js` después de colocar tus claves.
 
-En cada descarga, el bot mezcla al azar las APIs compatibles que tienen clave configurada. Si falla la consulta, descarga o preparación del archivo, intenta la siguiente una sola vez. Los errores de envío por WhatsApp no reinician la descarga.
-
-| Comando | APIs |
-|---|---|
-| #ytmp3 | Sylphyy, API Nexus y Neoxr |
-| #instagram | Sylphyy y Neoxr |
-| #ytmp4 | Sylphyy y Neoxr |
-| #tiktok | Sylphyy, API Nexus y Neoxr |
-| #x | Sylphyy, API Nexus y Neoxr |
-
-Configura las claves en config.js: sylphyyApiKey, nexusApiKey y neoxrApiKey. Las claves se envían exclusivamente a su propio proveedor, nunca al CDN. Neoxr recibe su clave en el parámetro apikey por HTTPS y solicita audio a 128kbps o video según el comando. Cada API solo participa en los comandos para los que tiene un endpoint implementado.
-
-Instagram prepara el carrusel completo antes de enviarlo, para poder cambiar de API sin duplicar mensajes. Los temporales se eliminan al terminar o fallar. Se mantienen los límites por archivo y de tiempo. Los enlaces HTTP del CDN api.apinexus.fun se convierten a HTTPS.
+Inspirado en la presentación práctica de [GataBot-MD](https://github.com/GataNina-Li/GataBot-MD) y [YukiBot-MD](https://github.com/iamDestroy/YukiBot-MD).
