@@ -22,15 +22,27 @@ export function instagramUrl(value) {
   return url.href;
 }
 
-export async function requestInstagram(value, { apiKey = config.sylphyyApiKey, fetchImpl = fetch, random = Math.random, prepare = async () => {} } = {}) {
+export async function requestInstagram(value, { apiKey = config.sylphyyApiKey, neoxrApiKey = config.neoxrApiKey, fetchImpl = fetch, random = Math.random, prepare = async () => {} } = {}) {
   const source = instagramUrl(value);
   const providers = [];
   if (apiKey?.trim()) providers.push('sylphyy');
+  if (neoxrApiKey?.trim()) providers.push('neoxr');
   return tryApis(providers, async provider => {
-    const files = await requestProvider(source, { apiKey, fetchImpl });
+    const files = provider === 'neoxr' ? await requestNeoxr(source, { apiKey: neoxrApiKey, fetchImpl }) : await requestProvider(source, { apiKey, fetchImpl });
     await prepare(files, provider);
     return files;
   }, random);
+}
+
+async function requestNeoxr(source, { apiKey, fetchImpl }) {
+  const endpoint = new URL('https://api.neoxr.eu/api/ig');
+  endpoint.searchParams.set('url', source); endpoint.searchParams.set('apikey', apiKey);
+  const response = await fetchImpl(endpoint, { redirect: 'error', signal: AbortSignal.timeout(config.downloads.timeoutMs) });
+  if (!response.ok) throw new Error(`Neoxr respondió HTTP ${response.status}.`);
+  const data = await response.json().catch(() => { throw new Error('Neoxr no devolvió JSON válido.'); });
+  const files = Array.isArray(data?.data) ? data.data.map(item => item?.url) : [];
+  if (data?.status !== true || !files.length || files.some(value => { try { const u = new URL(value); return typeof value !== 'string' || u.protocol !== 'https:' || u.username || u.password || u.port; } catch { return true; } })) throw new Error('Neoxr no devolvió archivos descargables de Instagram.');
+  return files;
 }
 
 async function requestProvider(value, { apiKey, fetchImpl }) {
