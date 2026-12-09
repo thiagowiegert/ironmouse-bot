@@ -44,7 +44,7 @@ En cada descarga, el bot mezcla al azar las APIs compatibles que tienen clave co
 | #instagram | Sylphyy y Neoxr |
 | #ytmp4 | Sylphyy y Neoxr |
 | #tiktok | Sylphyy, API Nexus y Neoxr |
-| #x | Sylphyy y API Nexus |
+| #x | Sylphyy, API Nexus y Neoxr |
 
 Configura las claves en config.js: sylphyyApiKey, nexusApiKey y neoxrApiKey. Las claves se envían exclusivamente a su propio proveedor, nunca al CDN. Neoxr recibe su clave en el parámetro apikey por HTTPS y solicita audio a 128kbps o video según el comando. Cada API solo participa en los comandos para los que tiene un endpoint implementado.
 

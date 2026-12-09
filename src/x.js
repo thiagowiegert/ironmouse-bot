@@ -28,16 +28,17 @@ function pixels(format) {
   return Number.isFinite(width * height) && width > 0 && height > 0 ? width * height : 0;
 }
 
-export async function requestX(value, { apiKey = config.sylphyyApiKey, nexusApiKey = config.nexusApiKey, fetchImpl = fetch, random = Math.random, prepare = async () => {} } = {}) {
+export async function requestX(value, { apiKey = config.sylphyyApiKey, nexusApiKey = config.nexusApiKey, neoxrApiKey = config.neoxrApiKey, fetchImpl = fetch, random = Math.random, prepare = async () => {} } = {}) {
   const source = xUrl(value);
   const providers = [];
   if (apiKey?.trim()) providers.push('sylphyy');
   if (nexusApiKey?.trim()) providers.push('nexus');
+  if (neoxrApiKey?.trim()) providers.push('neoxr');
   let missingVideo;
   try {
     return await tryApis(providers, async provider => {
       try {
-        const result = provider === 'nexus'
+        const result = provider === 'neoxr' ? await requestNeoxr(source, { apiKey: neoxrApiKey, fetchImpl }) : provider === 'nexus'
           ? await requestNexus(source, { apiKey: nexusApiKey, fetchImpl })
           : await requestSylphyy(source, { apiKey, fetchImpl });
         await prepare(result);
@@ -48,6 +49,16 @@ export async function requestX(value, { apiKey = config.sylphyyApiKey, nexusApiK
       }
     }, random);
   } catch (error) { throw missingVideo || error; }
+}
+
+async function requestNeoxr(source, { apiKey, fetchImpl }) {
+  const endpoint = new URL('https://api.neoxr.eu/api/twitter');
+  endpoint.searchParams.set('url', source); endpoint.searchParams.set('apikey', apiKey);
+  const response = await fetchImpl(endpoint, { redirect: 'error', signal: AbortSignal.timeout(config.downloads.timeoutMs) });
+  if (!response.ok) throw new Error(`Neoxr respondió HTTP ${response.status}.`);
+  const data = await response.json().catch(() => { throw new Error('Neoxr no devolvió JSON válido.'); });
+  const item = Array.isArray(data?.data) ? data.data.find(value => value?.type === 'mp4') : null;
+  try { const url = new URL(item?.url); if (data?.status !== true || url.protocol !== 'https:' || url.username || url.password || url.port) throw new Error(); return { url: url.href, title: 'X (Twitter)' }; } catch { throw new Error('Neoxr no devolvió un video descargable de X.'); }
 }
 
 async function requestNexus(source, { apiKey, fetchImpl }) {
