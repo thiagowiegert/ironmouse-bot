@@ -22,18 +22,30 @@ export function tiktokUrl(value) {
   return url.href;
 }
 
-export async function requestTiktok(value, { apiKey = config.sylphyyApiKey, nexusApiKey = config.nexusApiKey, fetchImpl = fetch, prepare = async () => {}, random = Math.random } = {}) {
+export async function requestTiktok(value, { apiKey = config.sylphyyApiKey, nexusApiKey = config.nexusApiKey, neoxrApiKey = config.neoxrApiKey, fetchImpl = fetch, prepare = async () => {}, random = Math.random } = {}) {
   const source = tiktokUrl(value);
   const providers = [];
   if (apiKey?.trim()) providers.push('sylphyy');
   if (nexusApiKey?.trim()) providers.push('nexus');
+  if (neoxrApiKey?.trim()) providers.push('neoxr');
   return tryApis(providers, async provider => {
-    const result = provider === 'nexus'
+    const result = provider === 'neoxr' ? await requestNeoxr(source, { apiKey: neoxrApiKey, fetchImpl }) : provider === 'nexus'
       ? await requestNexus(source, { apiKey: nexusApiKey, fetchImpl })
       : await requestSylphyy(source, { apiKey, fetchImpl });
     await prepare(result);
     return result;
   }, random);
+}
+
+async function requestNeoxr(source, { apiKey, fetchImpl }) {
+  const endpoint = new URL('https://api.neoxr.eu/api/tiktok');
+  endpoint.searchParams.set('url', source); endpoint.searchParams.set('apikey', apiKey);
+  const response = await fetchImpl(endpoint, { redirect: 'error', signal: AbortSignal.timeout(config.downloads.timeoutMs) });
+  if (!response.ok) throw new Error(`Neoxr respondió HTTP ${response.status}.`);
+  const data = await response.json().catch(() => { throw new Error('Neoxr no devolvió JSON válido.'); });
+  const url = data?.data?.video;
+  try { const parsed = new URL(url); if (data?.status !== true || parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) throw new Error(); } catch { throw new Error('Neoxr no devolvió un video descargable de TikTok.'); }
+  return { url, title: String(data.data.caption || 'TikTok').replace(/[\x00-\x1f<>:"/\\|?*]/g, '').slice(0, 100) || 'TikTok' };
 }
 
 async function requestNexus(source, { apiKey, fetchImpl }) {
