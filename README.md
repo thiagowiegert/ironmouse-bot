@@ -2,6 +2,8 @@
 
 Bot de WhatsApp para Windows con stickers y descargas de YouTube, TikTok, Instagram y X.
 
+Versión actual: `alpha-0.0.1`
+
 ## Instalar
 
 1. Instala [Node.js 24 o superior](https://nodejs.org/).
@@ -56,4 +58,4 @@ Si el bot se desconecta, vuelve a abrir `INICIAR.cmd`. La sesión guardada se co
 
 Este proyecto está preparado para **Windows** y se inicia con archivos `.cmd`. No subas tu `config.js` después de colocar tus claves.
 
-Por favor, dale una estrellita.
+Inspirado en la presentación práctica de [GataBot-MD](https://github.com/GataNina-Li/GataBot-MD) y [YukiBot-MD](https://github.com/iamDestroy/YukiBot-MD).

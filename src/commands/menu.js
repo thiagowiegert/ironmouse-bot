@@ -4,6 +4,7 @@ export default {
   async execute({ reply }) {
     const text = `╭─── 🦇 💗 🦇 ───╮
     *${config.botName}*
+_Versión: ${config.version}_
 ╰──────────────╯
 _¡Hola! Estos son mis comandos._
 

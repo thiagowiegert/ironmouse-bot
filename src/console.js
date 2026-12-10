@@ -8,7 +8,7 @@ export function color(value, tone = 'cyan') {
 export function status(text, tone = 'cyan') { console.log(color(text, tone)); }
 export function banner() {
   console.log('\n' + color('╔══════════════════════════════════════════════╗', 'purple'));
-  status(`  ${config.botName}`, 'purple');
+  status(`  ${config.botName} · ${config.version}`, 'purple');
   status('╚══════════════════════════════════════════════╝', 'purple');
   status('  WhatsApp Bot  •  Menú  •  Stickers  •  Audio');
   status('  Ctrl+C para detener\n', 'gray');
@@ -57,4 +57,3 @@ export async function logCommand(socket, message, command) {
     ...(group ? [color(`Grupo: ${subject}`, 'purple')] : [])
   ].join('  |  '));
 }
-
