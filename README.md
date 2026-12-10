@@ -55,5 +55,3 @@ Si el bot se desconecta, vuelve a abrir `INICIAR.cmd`. La sesión guardada se co
 ## Importante
 
 Este proyecto está preparado para **Windows** y se inicia con archivos `.cmd`. No subas tu `config.js` después de colocar tus claves.
-
-Inspirado en la presentación práctica de [GataBot-MD](https://github.com/GataNina-Li/GataBot-MD) y [YukiBot-MD](https://github.com/iamDestroy/YukiBot-MD).
