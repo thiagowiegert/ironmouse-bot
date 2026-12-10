@@ -9,6 +9,7 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { withTempJob } from './cleanup.js';
 import { runFFmpeg } from './media.js';
+import { runYtDlp } from './ytdlp.js';
 
 export function youtubeUrl(value) {
   let url;
@@ -27,6 +28,7 @@ export async function requestDownload(url, mode, { apiKey = config.sylphyyApiKey
   if (!['audio', 'video'].includes(mode)) throw new Error('Modo de descarga inválido.');
   if (provider === 'nexus' && mode === 'audio') return requestNexusAudio(url, { apiKey: nexusApiKey, fetchImpl });
   if (provider === 'neoxr') return requestNeoxr(url, mode, { apiKey: neoxrApiKey, fetchImpl });
+  if (provider === 'ytdlp') return runYtDlp(url, { audio: mode === 'audio' });
   if (provider !== 'sylphyy') throw new Error('API incompatible con este comando de YouTube.');
   if (!apiKey.trim()) throw new Error('Falta sylphyyApiKey en config.js.');
   const endpoint = new URL('https://sylphyy.xyz/download/ytdl');
@@ -145,6 +147,7 @@ export async function executeYoutube(ctx, mode) {
     if (mode === 'audio' && config.nexusApiKey?.trim()) providers.push('nexus');
     if (mode === 'audio' && config.neoxrApiKey?.trim()) providers.push('neoxr');
     if (mode === 'video' && config.neoxrApiKey?.trim()) providers.push('neoxr');
+    providers.push('ytdlp');
     const { result, output } = await tryApis(providers, async provider => {
     ctx.setStage(`consulta a ${provider}`);
     const result = await deps.requestDownload(url, mode, { provider });

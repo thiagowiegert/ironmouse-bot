@@ -4,6 +4,7 @@ auth-sessions/
 *.log
 .env
 runtime/
+tools/
 subbots/
 tmp/
 
