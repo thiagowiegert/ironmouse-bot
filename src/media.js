@@ -46,7 +46,10 @@ export async function soundMedia(visual) {
     const profiles = [
       [512, 20, 85], [512, 20, 78], [512, 20, 70],
       [480, 20, 68], [416, 20, 62], [384, 20, 56],
-      [320, 20, 48], [256, 20, 40], [192, 20, 30], [128, 20, 20]
+      [320, 20, 48], [256, 20, 40], [192, 20, 30], [128, 20, 20],
+      // Perfiles de emergencia: se mantiene el audio y solo se reduce FPS
+      // cuando ningún WebP a 20 FPS cabe en el límite de WhatsApp.
+      [96, 15, 15], [80, 12, 12], [64, 10, 10], [48, 8, 8], [32, 6, 5]
     ];
     for (const [size, fps, quality] of profiles) {
       const filter = `fps=${fps},scale=${size}:${size},scale=512:512:flags=bilinear,setsar=1`;
