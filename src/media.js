@@ -41,17 +41,21 @@ export async function soundMedia(visual) {
     const durationMs = Math.max(1, Math.min(10000, Number(times.at(-1)?.[1] || 10000000) / 1000));
     const output = join(dir, 'sticker.webp');
     let sticker;
-    // Preserve 15 FPS and duration; reduce spatial detail before sacrificing motion.
-    // Prioriza resolución, FPS y calidad; solo baja el perfil si supera 500 KB.
-    const profiles = [[512, 20, 75], [512, 15, 65], [384, 15, 50], [256, 15, 35], [192, 15, 25], [128, 15, 15], [96, 15, 8], [64, 15, 5]];
+    // Mantiene 20 FPS y 512 px durante todos los perfiles de calidad altos.
+    // Solo reduce resolución cuando el WebP supera el límite de 500 KB de WhatsApp.
+    const profiles = [
+      [512, 20, 85], [512, 20, 78], [512, 20, 70],
+      [480, 20, 68], [416, 20, 62], [384, 20, 56],
+      [320, 20, 48], [256, 20, 40], [192, 20, 30], [128, 20, 20]
+    ];
     for (const [size, fps, quality] of profiles) {
       const filter = `fps=${fps},scale=${size}:${size},scale=512:512:flags=bilinear,setsar=1`;
-      await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-c:v', 'libwebp_anim', '-quality', String(quality), '-loop', '0', output]);
+      await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-c:v', 'libwebp_anim', '-preset', 'picture', '-compression_level', '6', '-quality', String(quality), '-loop', '0', output]);
       sticker = await readFile(output);
       // The animation encoder can collapse still footage into a static WebP.
       // Sound stickers need an animated container even when the picture does not move.
       if (!((await sharp(sticker, { animated: true }).metadata()).pages > 1)) {
-        await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-c:v', 'libwebp', '-quality', String(quality), '-loop', '0', output]);
+        await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-c:v', 'libwebp', '-preset', 'picture', '-compression_level', '6', '-quality', String(quality), '-loop', '0', output]);
         sticker = await readFile(output);
       }
       if (sticker.length <= 500000) break;
