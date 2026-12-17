@@ -44,7 +44,9 @@ export async function soundMedia(visual) {
     // Mantiene 20 FPS y 512 px durante todos los perfiles de calidad altos.
     // Solo reduce resolución cuando el WebP supera el límite de 500 KB de WhatsApp.
     const profiles = [
-      [512, 20, 85], [512, 20, 78], [512, 20, 70],
+      // Primero intentamos conservar la máxima calidad posible. Las siguientes
+      // entradas son únicamente respaldos para el límite de 500 KB de WhatsApp.
+      [512, 20, 95], [512, 20, 90], [512, 20, 85], [512, 20, 78], [512, 20, 70],
       [480, 20, 68], [416, 20, 62], [384, 20, 56],
       [320, 20, 48], [256, 20, 40], [192, 20, 30], [128, 20, 20],
       // Perfiles de emergencia: se mantiene el audio y solo se reduce FPS
@@ -52,13 +54,13 @@ export async function soundMedia(visual) {
       [96, 15, 15], [80, 12, 12], [64, 10, 10], [48, 8, 8], [32, 6, 5]
     ];
     for (const [size, fps, quality] of profiles) {
-      const filter = `fps=${fps},scale=${size}:${size},scale=512:512:flags=bilinear,setsar=1`;
-      await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-c:v', 'libwebp_anim', '-preset', 'picture', '-compression_level', '6', '-quality', String(quality), '-loop', '0', output]);
+      const filter = `fps=${fps},scale=${size}:${size}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${size}:${size}:(ow-iw)/2:(oh-ih)/2:color=black,scale=512:512:flags=lanczos,setsar=1`;
+      await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-c:v', 'libwebp_anim', '-preset', 'picture', '-compression_level', '6', '-lossless', '0', '-quality', String(quality), '-loop', '0', output]);
       sticker = await readFile(output);
       // The animation encoder can collapse still footage into a static WebP.
       // Sound stickers need an animated container even when the picture does not move.
       if (!((await sharp(sticker, { animated: true }).metadata()).pages > 1)) {
-        await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-c:v', 'libwebp', '-preset', 'picture', '-compression_level', '6', '-quality', String(quality), '-loop', '0', output]);
+        await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-c:v', 'libwebp', '-preset', 'picture', '-compression_level', '6', '-lossless', '0', '-quality', String(quality), '-loop', '0', output]);
         sticker = await readFile(output);
       }
       if (sticker.length <= 500000) break;
@@ -67,3 +69,12 @@ export async function soundMedia(visual) {
     return { sticker, audio: await readFile(sound), durationMs };
   });
 }
+
+
+
+
+
+
+
+
+
