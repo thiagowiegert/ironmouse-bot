@@ -32,7 +32,7 @@ export async function soundMedia(visual) {
     try {
       // Audio mono Opus de 64 kbps: conserva voces y música con más detalle sin
       // romper el contenedor de sticker con sonido de WhatsApp.
-      converted = await runFFmpeg(['-i', input, '-t', '10', '-vn', '-map', '0:a:0', '-ac', '1', '-ar', '48000', '-c:a', 'libopus', '-application', 'audio', '-b:a', '64k', '-vbr', 'on', '-compression_level', '10', '-progress', 'pipe:1', sound]);
+      converted = await runFFmpeg(['-i', input, '-t', '10', '-vn', '-map', '0:a:0', '-ac', '1', '-ar', '48000', '-c:a', 'libopus', '-application', 'audio', '-frame_duration', '20', '-b:a', '64k', '-vbr', 'on', '-compression_level', '10', '-f', 'ogg', '-progress', 'pipe:1', sound]);
     } catch (error) {
       if (/matches no streams|does not contain any stream/i.test(error.stderr || '')) error.code = 'NO_AUDIO';
       throw error;
