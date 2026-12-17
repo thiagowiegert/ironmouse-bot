@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { downloadFile } from './youtube.js';
 import { withTempJob } from './cleanup.js';
 import { runFFmpeg } from './media.js';
+import { runYtDlp } from './ytdlp.js';
 
 export function instagramUrl(value) {
   let url;
@@ -27,8 +28,9 @@ export async function requestInstagram(value, { apiKey = config.sylphyyApiKey, n
   const providers = [];
   if (apiKey?.trim()) providers.push('sylphyy');
   if (neoxrApiKey?.trim()) providers.push('neoxr');
+  providers.push('ytdlp');
   return tryApis(providers, async provider => {
-    const files = provider === 'neoxr' ? await requestNeoxr(source, { apiKey: neoxrApiKey, fetchImpl }) : await requestProvider(source, { apiKey, fetchImpl });
+    const files = provider === 'ytdlp' ? [ (await runYtDlp(source)).url ] : provider === 'neoxr' ? await requestNeoxr(source, { apiKey: neoxrApiKey, fetchImpl }) : await requestProvider(source, { apiKey, fetchImpl });
     await prepare(files, provider);
     return files;
   }, random);
@@ -105,3 +107,4 @@ export async function executeInstagram(ctx) {
     }
   });
 }
+
