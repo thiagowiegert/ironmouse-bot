@@ -5,6 +5,7 @@ import { stat } from 'node:fs/promises';
 import { downloadFile } from './youtube.js';
 import { withTempJob } from './cleanup.js';
 import { runFFmpeg } from './media.js';
+import { runYtDlp } from './ytdlp.js';
 
 export function tiktokUrl(value) {
   let url;
@@ -28,8 +29,9 @@ export async function requestTiktok(value, { apiKey = config.sylphyyApiKey, nexu
   if (apiKey?.trim()) providers.push('sylphyy');
   if (nexusApiKey?.trim()) providers.push('nexus');
   if (neoxrApiKey?.trim()) providers.push('neoxr');
+  providers.push('ytdlp');
   return tryApis(providers, async provider => {
-    const result = provider === 'neoxr' ? await requestNeoxr(source, { apiKey: neoxrApiKey, fetchImpl }) : provider === 'nexus'
+    const result = provider === 'ytdlp' ? await runYtDlp(source) : provider === 'neoxr' ? await requestNeoxr(source, { apiKey: neoxrApiKey, fetchImpl }) : provider === 'nexus'
       ? await requestNexus(source, { apiKey: nexusApiKey, fetchImpl })
       : await requestSylphyy(source, { apiKey, fetchImpl });
     await prepare(result);
@@ -103,3 +105,4 @@ export async function executeTiktok(ctx) {
     }, { quoted: ctx.quoteCopy() });
   });
 }
+
