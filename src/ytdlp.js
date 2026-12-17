@@ -2,9 +2,13 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const exec = promisify(execFile);
-export const ytdlpPath = process.env.YTDLP_PATH?.trim() || join(process.cwd(), 'tools', 'yt-dlp.exe');
+// Resolver relativo al proyecto, no al directorio desde el que se abrió el CMD.
+// Así funciona aunque el usuario ejecute el acceso directo desde otra carpeta.
+export const ytdlpPath = process.env.YTDLP_PATH?.trim() ||
+  fileURLToPath(new URL('../tools/yt-dlp.exe', import.meta.url));
 
 export async function runYtDlp(url, { audio = false } = {}) {
   if (!existsSync(ytdlpPath)) throw new Error('No se encontró tools\\yt-dlp.exe. Ejecuta INSTALAR.cmd.');
@@ -18,3 +22,4 @@ export async function runYtDlp(url, { audio = false } = {}) {
   if (!format?.url) throw new Error('yt-dlp no encontró un archivo descargable.');
   return { url: format.url, title: String(data.title || 'Descarga').replace(/[\x00-\x1f<>:"/\\|?*]/g, '').slice(0, 100) || 'Descarga' };
 }
+
