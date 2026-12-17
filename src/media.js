@@ -54,7 +54,9 @@ export async function soundMedia(visual) {
       [96, 15, 15], [80, 12, 12], [64, 10, 10], [48, 8, 8], [32, 6, 5]
     ];
     for (const [size, fps, quality] of profiles) {
-      const filter = `fps=${fps},scale=${size}:${size}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${size}:${size}:(ow-iw)/2:(oh-ih)/2:color=black,scale=512:512:flags=lanczos,setsar=1`;
+      // Las stickers del bot siempre llenan el lienzo cuadrado 1:1. Lanczos
+      // conserva más detalle que bilinear aunque el video tenga otra proporción.
+      const filter = `fps=${fps},scale=${size}:${size}:flags=lanczos,scale=512:512:flags=lanczos,setsar=1`;
       await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-c:v', 'libwebp_anim', '-preset', 'picture', '-compression_level', '6', '-lossless', '0', '-quality', String(quality), '-loop', '0', output]);
       sticker = await readFile(output);
       // The animation encoder can collapse still footage into a static WebP.
