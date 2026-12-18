@@ -1,6 +1,12 @@
 {
   "version": "1.0.0",
   "scripts": {
+    "start": "node bot.js start",
+    "qr": "node bot.js qr",
+    "code": "node bot.js code",
+    "new": "node bot.js new",
+    "doctor": "node bot.js doctor",
+    "diagnose": "node bot.js diagnose",
     "test": "node --test"
   },
   "engines": {
@@ -22,3 +28,4 @@
     "win32"
   ]
 }
+
