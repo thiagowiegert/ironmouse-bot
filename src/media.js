@@ -45,12 +45,12 @@ export async function soundMedia(visual) {
     // conservar el video original al máximo. WhatsApp puede rechazar archivos
     // muy grandes, pero no se aplican perfiles de emergencia automáticamente.
     const profiles = [
-      [512, 15, 70]
+      [480, 30, 70]
     ];
     for (const [size, fps, quality] of profiles) {
       // Las stickers del bot siempre llenan el lienzo cuadrado 1:1. Lanczos
       // conserva más detalle que bilinear aunque el video tenga otra proporción.
-      const filter = `fps=${fps},scale=${size}:${size}:flags=lanczos,scale=512:512:flags=lanczos,setsar=1`;
+      const filter = `fps=${fps},scale=${size}:${size}:flags=lanczos,setsar=1`;
       await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-r', String(fps), '-fps_mode', 'cfr', '-c:v', 'libwebp_anim', '-preset', 'picture', '-compression_level', '6', '-lossless', '0', '-quality', String(quality), '-loop', '0', output]);
       sticker = await readFile(output);
       // Segundo intento con el muxer WebP para fuentes que libwebp_anim trata
