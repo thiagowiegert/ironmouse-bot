@@ -45,7 +45,7 @@ export async function soundMedia(visual) {
     // conservar el video original al máximo. WhatsApp puede rechazar archivos
     // muy grandes, pero no se aplican perfiles de emergencia automáticamente.
     const profiles = [
-      [512, 20, 80]
+      [512, 15, 70]
     ];
     for (const [size, fps, quality] of profiles) {
       // Las stickers del bot siempre llenan el lienzo cuadrado 1:1. Lanczos
