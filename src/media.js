@@ -51,12 +51,13 @@ export async function soundMedia(visual) {
       // Las stickers del bot siempre llenan el lienzo cuadrado 1:1. Lanczos
       // conserva más detalle que bilinear aunque el video tenga otra proporción.
       const filter = `fps=${fps},scale=${size}:${size}:flags=lanczos,scale=512:512:flags=lanczos,setsar=1`;
-      await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-c:v', 'libwebp_anim', '-preset', 'picture', '-compression_level', '6', '-lossless', '0', '-quality', String(quality), '-loop', '0', output]);
+      await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-r', String(fps), '-fps_mode', 'cfr', '-c:v', 'libwebp_anim', '-preset', 'picture', '-compression_level', '6', '-lossless', '0', '-quality', String(quality), '-loop', '0', output]);
       sticker = await readFile(output);
-      // The animation encoder can collapse still footage into a static WebP.
-      // Sound stickers need an animated container even when the picture does not move.
-      if (!((await sharp(sticker, { animated: true }).metadata()).pages > 1)) {
-        await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-c:v', 'libwebp', '-preset', 'picture', '-compression_level', '6', '-lossless', '0', '-quality', String(quality), '-loop', '0', output]);
+      // Segundo intento con el muxer WebP para fuentes que libwebp_anim trata
+      // como una sola imagen; mantiene el contenedor compatible con WhatsApp.
+      const animated = await sharp(sticker, { animated: true }).metadata();
+      if (!animated.delay?.length) {
+        await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-r', String(fps), '-fps_mode', 'cfr', '-c:v', 'libwebp', '-preset', 'picture', '-compression_level', '6', '-lossless', '0', '-quality', String(quality), '-loop', '0', output]);
         sticker = await readFile(output);
       }
     }
