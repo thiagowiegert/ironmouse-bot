@@ -45,8 +45,8 @@ export async function soundMedia(visual) {
     // primero el formato estándar y solo se degrada si es necesario.
     const profiles = [
       [512, 30, 70], [512, 30, 60], [480, 30, 55], [416, 30, 48],
-      [384, 30, 42], [320, 30, 35], [256, 30, 28], [192, 24, 22],
-      [128, 20, 16], [96, 15, 12]
+      [384, 30, 42], [320, 30, 35], [256, 30, 28], [192, 30, 22],
+      [128, 30, 16], [96, 30, 12]
     ];
     for (const [size, fps, quality] of profiles) {
       // Las stickers del bot siempre llenan el lienzo cuadrado 1:1. Lanczos
