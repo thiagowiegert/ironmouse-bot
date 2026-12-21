@@ -41,7 +41,7 @@ export async function soundMedia(visual) {
     const durationMs = Math.max(1, Math.min(15000, Number(times.at(-1)?.[1] || 15000000) / 1000));
     const output = join(dir, 'sticker.webp');
     let sticker;
-    // Modo experimental: permitir hasta 10 MB para conservar más calidad.
+    // Modo experimental: permitir hasta 8 MB para conservar más calidad.
     const profiles = [
       [512, 30, 70], [512, 30, 60], [480, 30, 55], [416, 30, 48],
       [384, 30, 42], [320, 30, 35], [256, 30, 28], [192, 30, 22],
@@ -60,9 +60,9 @@ export async function soundMedia(visual) {
         await runFFmpeg(['-i', input, '-t', String(durationMs / 1000), '-an', '-vf', filter, '-r', String(fps), '-fps_mode', 'cfr', '-c:v', 'libwebp', '-preset', 'picture', '-compression_level', '6', '-lossless', '0', '-quality', String(quality), '-loop', '0', output]);
         sticker = await readFile(output);
       }
-      if (sticker.length <= 10000000) break;
+      if (sticker.length <= 8000000) break;
     }
-    if (sticker.length > 10000000) throw Object.assign(new Error('El video es demasiado complejo.'), { code: 'STICKER_SIZE' });
+    if (sticker.length > 8000000) throw Object.assign(new Error('El video es demasiado complejo.'), { code: 'STICKER_SIZE' });
     return { sticker, audio: await readFile(sound), durationMs };
   });
 }
