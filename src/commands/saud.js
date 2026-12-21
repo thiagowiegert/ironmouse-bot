@@ -1,5 +1,5 @@
 export default {
-  description: 'video con sonido a sticker, hasta 10 segundos; responde al video o envíalo con #saud',
+  description: 'video con sonido a sticker, hasta 15 segundos; responde al video o envíalo con #saud',
   media: true,
   async execute(ctx) {
     await ctx.reply('Procesando Sticker');
@@ -17,3 +17,4 @@ export default {
     await sendSoundSticker(ctx.socket, ctx.jid, { ...data, quoted: ctx.quoteCopy() });
   }
 };
+
