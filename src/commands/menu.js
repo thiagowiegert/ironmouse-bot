@@ -11,7 +11,7 @@ _¡Hola! Estos son mis comandos._
 ╭─ 🛠️ *UTILIDADES*
 │ *#menu* — Muestra este menú
 │ *#ping* — Comprueba la conexión
-│ *#actualizararchivos* — Actualiza el bot (dueño)
+│ *#actualizararchivos* — Recarga archivos locales (dueño)
 ╰──────────────
 
 ╭─ 🎨 *STICKERS*
