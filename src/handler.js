@@ -48,7 +48,7 @@ export function makeHandler(socket, commandLogger = logCommand, services = {}) {
       stage = 'ejecución';
       await entry.execute({ socket, message, jid, command: name, args, reply, react, quoteCopy,
         services, commands, config, isOwner, setStage: value => { stage = value; } });
-      await react('✅');
+      if (name !== 'actualizararchivos') await react('✅');
     } catch (error) {
       logError(`#${name}: ${stage}`, error, error.diagnostic);
       await react('❌');
