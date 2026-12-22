@@ -58,4 +58,9 @@ Si el bot se desconecta, vuelve a abrir `INICIAR.cmd`. La sesión guardada se co
 
 Este proyecto está preparado para **Windows** y se inicia con archivos `.cmd`. No subas tu `config.js` después de colocar tus claves.
 
+## Repositorios
+
+- [Repositorio en GitHub](https://github.com/thiagowiegert/ironmouse-bot)
+- [Repositorio en OrbitX Space](https://ctrl.orbitxspace.com/repos/thiagowiegert/ironmouse-bot)
+
 
