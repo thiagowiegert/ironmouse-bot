@@ -12,8 +12,7 @@ export default {
     // Arranca otra instancia después de que la actual libere auth/bot.lock.
     setTimeout(() => {
       const cmdFile = fileURLToPath(new URL('../../INICIAR.cmd', import.meta.url));
-      const shell = process.env.ComSpec || 'cmd.exe';
-      spawn(shell, ['/c', `start "" "${cmdFile}"`], { cwd: dirname(cmdFile), detached: true, stdio: 'ignore', windowsHide: false }).unref();
+      spawn(cmdFile, [], { cwd: dirname(cmdFile), detached: true, stdio: 'ignore', windowsHide: false, shell: true }).unref();
       process.emit('SIGINT');
     }, 1200).unref();
   }
