@@ -11,7 +11,7 @@ export default {
     setTimeout(() => {
       const cmdFile = fileURLToPath(new URL('../../INICIAR.cmd', import.meta.url));
       const shell = process.env.ComSpec || 'cmd.exe';
-      spawn(shell, ['/c', 'start', 'Ironmouse-Bot', cmdFile], { cwd: dirname(cmdFile), detached: true, stdio: 'ignore', windowsHide: false }).unref();
+      spawn(shell, ['/c', `start "" "${cmdFile}"`], { cwd: dirname(cmdFile), detached: true, stdio: 'ignore', windowsHide: false }).unref();
       process.emit('SIGINT');
     }, 1200).unref();
   }
