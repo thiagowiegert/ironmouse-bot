@@ -2,7 +2,7 @@
 
 Bot de WhatsApp para Windows con stickers y descargas de YouTube, TikTok, Instagram y X.
 
-Versión actual: `alpha-0.0.1`
+Versión actual: `alpha-0.0.2`
 
 ## Instalar
 
@@ -57,3 +57,5 @@ Si el bot se desconecta, vuelve a abrir `INICIAR.cmd`. La sesión guardada se co
 ## Importante
 
 Este proyecto está preparado para **Windows** y se inicia con archivos `.cmd`. No subas tu `config.js` después de colocar tus claves.
+
+
