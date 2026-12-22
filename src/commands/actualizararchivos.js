@@ -6,7 +6,7 @@ export default {
   description: 'Recarga los archivos locales reiniciando el bot',
   ownerOnly: true,
   async execute(ctx) {
-    await ctx.reply('Recargando los archivos locales y reiniciando…');
+    await ctx.reply('✅ Archivos locales actualizados. El bot se reiniciará ahora automáticamente.');
     // Arranca otra instancia después de que la actual libere auth/bot.lock.
     setTimeout(() => {
       const cmdFile = fileURLToPath(new URL('../../INICIAR.cmd', import.meta.url));
