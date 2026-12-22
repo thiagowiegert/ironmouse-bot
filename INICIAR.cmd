@@ -8,5 +8,5 @@ if exist "%~dp0runtime\node.exe" (
   node bot.js start %*
 )
 set "botExit=%errorlevel%"
-pause
 exit /b %botExit%
+
