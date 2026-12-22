@@ -11,6 +11,7 @@ _¡Hola! Estos son mis comandos._
 ╭─ 🛠️ *UTILIDADES*
 │ *#menu* — Muestra este menú
 │ *#ping* — Comprueba la conexión
+│ *#actualizararchivos* — Actualiza el bot (dueño)
 ╰──────────────
 
 ╭─ 🎨 *STICKERS*
@@ -40,3 +41,5 @@ _Ejemplo: #tiktok https://vt.tiktok.com/…_
     await reply(text);
   }
 };
+
+
