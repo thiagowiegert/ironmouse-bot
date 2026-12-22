@@ -99,6 +99,7 @@ async function connect() {
         try {
           const notice = JSON.parse(await readFile('auth/restart-notice.json', 'utf8'));
           if (notice?.jid) {
+            if (notice.key) await current.sendMessage(notice.jid, { react: { text: '✅', key: notice.key } });
             await current.sendMessage(notice.jid, { text: `✅ ${config.botName} se reinició correctamente. Versión ${config.version}.` });
           }
           await unlink('auth/restart-notice.json');
