@@ -96,6 +96,15 @@ async function connect() {
         await credentials.save();
         await selectedAuth.commit();
         status(`${config.botName} conectado. Envía #menu desde WhatsApp. Ctrl+C para detener.`, 'green');
+        try {
+          const notice = JSON.parse(await readFile('auth/restart-notice.json', 'utf8'));
+          if (notice?.jid) {
+            await current.sendMessage(notice.jid, { text: `✅ ${config.botName} se reinició correctamente. Versión ${config.version}.` });
+          }
+          await unlink('auth/restart-notice.json');
+        } catch (error) {
+          if (error.code !== 'ENOENT') logError('Confirmación de reinicio', error);
+        }
         if (!subbotsRestored) {
           subbotsRestored = true;
           subbots.restore().catch(error => logError('Restauración de sub-bots', error));
@@ -143,3 +152,12 @@ async function connect() {
   });
 }
 await connect().catch(async error => { logError('Inicio del bot', error); await stop(); });
+
+
+
+
+
+
+
+
+
