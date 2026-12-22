@@ -32,13 +32,13 @@ export async function soundMedia(visual) {
     try {
       // Audio mono Opus de 64 kbps: conserva voces y música con más detalle sin
       // romper el contenedor de sticker con sonido de WhatsApp.
-      converted = await runFFmpeg(['-i', input, '-t', '15', '-vn', '-map', '0:a:0', '-ac', '1', '-ar', '48000', '-c:a', 'libopus', '-application', 'audio', '-frame_duration', '20', '-b:a', '64k', '-vbr', 'on', '-compression_level', '10', '-f', 'ogg', '-progress', 'pipe:1', sound]);
+      converted = await runFFmpeg(['-i', input, '-t', '20', '-vn', '-map', '0:a:0', '-ac', '1', '-ar', '48000', '-c:a', 'libopus', '-application', 'audio', '-frame_duration', '20', '-b:a', '64k', '-vbr', 'on', '-compression_level', '10', '-f', 'ogg', '-progress', 'pipe:1', sound]);
     } catch (error) {
       if (/matches no streams|does not contain any stream/i.test(error.stderr || '')) error.code = 'NO_AUDIO';
       throw error;
     }
     const times = [...converted.stdout.matchAll(/out_time_us=(\d+)/g)];
-    const durationMs = Math.max(1, Math.min(15000, Number(times.at(-1)?.[1] || 15000000) / 1000));
+    const durationMs = Math.max(1, Math.min(20000, Number(times.at(-1)?.[1] || 20000000) / 1000));
     const output = join(dir, 'sticker.webp');
     let sticker;
     // Modo experimental: permitir hasta 1 MB para conservar más calidad.
