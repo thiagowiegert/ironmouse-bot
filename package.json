@@ -25,7 +25,9 @@
   "type": "module",
   "name": "ironmouse-bot",
   "os": [
-    "win32"
+    "win32",
+    "linux",
+    "darwin"
   ]
 }
 

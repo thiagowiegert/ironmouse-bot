@@ -7,13 +7,14 @@ import { fileURLToPath } from 'node:url';
 const exec = promisify(execFile);
 // Resolver relativo al proyecto, no al directorio desde el que se abrió el CMD.
 // Así funciona aunque el usuario ejecute el acceso directo desde otra carpeta.
+const bundledName = process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp';
 export const ytdlpPath = process.env.YTDLP_PATH?.trim() ||
-  fileURLToPath(new URL('../tools/yt-dlp.exe', import.meta.url));
+  fileURLToPath(new URL('../tools/' + bundledName, import.meta.url));
 
 export async function runYtDlp(url, { audio = false } = {}) {
-  if (!existsSync(ytdlpPath)) throw new Error('No se encontró tools\\yt-dlp.exe. Ejecuta INSTALAR.cmd.');
+  if (!existsSync(ytdlpPath)) throw new Error('No se encontró yt-dlp. Ejecuta el script de instalación para tu sistema.');
   const args = ['--no-warnings', '--no-playlist', '--dump-single-json', '--no-check-certificates', url];
-  const { stdout } = await exec(ytdlpPath, args, { timeout: 180000, windowsHide: true, maxBuffer: 8 * 1024 * 1024 });
+  const { stdout } = await exec(ytdlpPath, args, { timeout: 180000, maxBuffer: 8 * 1024 * 1024 });
   const data = JSON.parse(stdout);
   const formats = (data.formats || []).filter(item => typeof item.url === 'string' && item.url.startsWith('https://'));
   const format = audio

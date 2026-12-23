@@ -10,14 +10,14 @@ export function selectFFmpeg({ env = process.env,
   bundled = () => require('ffmpeg-static'), exists = existsSync } = {}) {
   if (env.FFMPEG_PATH?.trim()) return env.FFMPEG_PATH.trim();
   try { const path = bundled(); if (path && exists(path)) return path; } catch {}
-  return 'ffmpeg.exe';
+  return 'ffmpeg';
 }
 
 export const ffmpegPath = selectFFmpeg();
 export async function runFFmpeg(args) {
   try {
     return await exec(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y', ...args], {
-      timeout: 180000, maxBuffer: 1024 * 1024, windowsHide: true
+      timeout: 180000, maxBuffer: 1024 * 1024
     });
   } catch (error) {
     if (error.code === 'ENOENT') throw new Error('No se encontró FFmpeg. Instálalo en el sistema o configura FFMPEG_PATH con la ruta del ejecutable.', { cause: error });

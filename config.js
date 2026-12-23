@@ -1,6 +1,6 @@
 export default {
   botName: 'Ironmouse-Bot',
-  version: 'alpha-0.0.2',
+  version: 'alpha-0.0.3',
   ownerNumber: '',
 
   // Claves de las APIs
