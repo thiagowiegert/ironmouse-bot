@@ -1,10 +1,10 @@
 # Ironmouse-Bot
 
-Bot de WhatsApp para Windows con stickers y descargas de YouTube, TikTok, Instagram y X.
+Bot de WhatsApp para Windows y Linux con stickers y descargas de YouTube, TikTok, Instagram y X.
 
-Versión actual: `alpha-0.0.2`
+Versión actual: `alpha-0.0.3`
 
-## Instalar
+## Instalar en Windows
 
 1. Instala [Node.js 24 o superior](https://nodejs.org/).
 2. Descarga este repositorio con **Code → Download ZIP** y extrae la carpeta.
@@ -15,6 +15,27 @@ Versión actual: `alpha-0.0.2`
 Después de la primera instalación, solo necesitas abrir `INICIAR.cmd`.
 
 `INSTALAR.cmd` también descarga `yt-dlp` como respaldo local para las descargas de YouTube.
+
+## Instalar en Linux
+
+1. Instala [Node.js 24 o superior](https://nodejs.org/), npm y `curl` o `wget`.
+2. Descarga el repositorio y entra en su carpeta.
+3. Da permisos de ejecución a los scripts:
+
+```bash
+chmod +x instalar.sh iniciar.sh iniciar-qr.sh nueva-vinculacion.sh probar.sh comprobar.sh diagnosticar.sh limpiar.sh
+```
+
+4. Ejecuta la instalación:
+
+```bash
+./instalar.sh
+```
+
+5. Edita `config.js` y coloca tus claves.
+6. Inicia el bot con `./iniciar.sh` y vincula WhatsApp con QR o código.
+
+Los scripts `.sh` realizan las mismas tareas que los archivos `.cmd` de Windows. Después de la primera instalación, solo necesitas ejecutar `./iniciar.sh`.
 
 ## Configuración
 
@@ -47,16 +68,14 @@ Puedes dejar una API vacía. El bot usará las que tengan clave y cambiará auto
 
 ## Archivos de inicio
 
-- `INICIAR.cmd`: inicio normal.
-- `INICIAR-QR.cmd`: iniciar con QR.
-- `INICIAR-CODIGO.cmd`: iniciar con código.
-- `NUEVA-VINCULACION.cmd`: vincular otra cuenta.
+- En Windows: `INICIAR.cmd`, `INICIAR-QR.cmd`, `INICIAR-CODIGO.cmd` y `NUEVA-VINCULACION.cmd`.
+- En Linux: `iniciar.sh`, `iniciar-qr.sh`, `iniciar-codigo.sh` y `nueva-vinculacion.sh`.
 
-Si el bot se desconecta, vuelve a abrir `INICIAR.cmd`. La sesión guardada se conserva.
+Si el bot se desconecta, vuelve a ejecutar `INICIAR.cmd` en Windows o `./iniciar.sh` en Linux. La sesión guardada se conserva.
 
 ## Importante
 
-Este proyecto está preparado para **Windows** y se inicia con archivos `.cmd`. No subas tu `config.js` después de colocar tus claves.
+Este proyecto es compatible con **Windows y Linux**. En Windows se inicia con archivos `.cmd` y en Linux con scripts `.sh`. No subas tu `config.js` después de colocar tus claves.
 
 ## Repositorios
 
